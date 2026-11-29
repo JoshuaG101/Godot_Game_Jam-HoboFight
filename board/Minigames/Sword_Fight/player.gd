@@ -257,7 +257,7 @@ func _apply_major_powerup() -> void:
 			set_meta("knockback_mult", 1.45)
 		"premed", "music":
 			if deflect:
-				deflect.deflect_duration = 0.45
+				deflect.deflect_time = 0.45
 		"philosophy", "religion":
 			set_meta("knockback_resist", 0.5)
 

@@ -1,18 +1,17 @@
 [gd_scene format=3 uid="uid://dwbgbw6l0m8b6"]
 
-[ext_resource type="Script" path="res://Minigames/Sword_Fight/main.gd" id="1_7mycd"]
-[ext_resource type="PackedScene" path="res://Minigames/Sword_Fight/player.tscn" id="1_ig7tw"]
-[ext_resource type="Environment" path="res://Assets/Shaders/starry_sky_environment.tres" id="2_env"]
-[ext_resource type="Script" path="res://Minigames/Sword_Fight/match_manager.gd" id="2_0xm2m"]
-[ext_resource type="PackedScene" path="res://Minigames/Sword_Fight/arenas/arena_basic.tscn" id="3_basic"]
-[ext_resource type="PackedScene" path="res://Minigames/Sword_Fight/arenas/arena_train.tscn" id="3_train"]
-[ext_resource type="Script" path="res://Minigames/Sword_Fight/camera_shake.gd" id="3_lquwl"]
-[ext_resource type="Script" path="res://Minigames/Sword_Fight/result_screen.gd" id="4_h2yge"]
-[ext_resource type="Script" path="res://Minigames/Sword_Fight/hud.gd" id="5_7mycd"]
+[ext_resource type="Script" uid="uid://b38ugjcyqsynp" path="res://Minigames/Sword_Fight/main.gd" id="1_7mycd"]
+[ext_resource type="PackedScene" uid="uid://dqevvrvawlndm" path="res://Minigames/Sword_Fight/player.tscn" id="1_ig7tw"]
+[ext_resource type="Script" uid="uid://dqod2c4wpyk7k" path="res://Minigames/Sword_Fight/match_manager.gd" id="2_0xm2m"]
+[ext_resource type="Environment" uid="uid://chsj3hofujogp" path="res://Assets/Shaders/starry_sky_environment.tres" id="2_env"]
+[ext_resource type="Script" uid="uid://cs1csvveg14mi" path="res://Minigames/Sword_Fight/camera_shake.gd" id="3_lquwl"]
+[ext_resource type="PackedScene" uid="uid://b8s8ttr0aaida" path="res://Minigames/Sword_Fight/arenas/arena_train.tscn" id="3_train"]
+[ext_resource type="Script" uid="uid://3a5a402s6xx4" path="res://Minigames/Sword_Fight/result_screen.gd" id="4_h2yge"]
+[ext_resource type="Script" uid="uid://2ys65al44srk" path="res://Minigames/Sword_Fight/hud.gd" id="5_7mycd"]
 
 [node name="Main" type="Node3D" unique_id=856351512]
 script = ExtResource("1_7mycd")
-arena_scenes = Array[PackedScene]([ExtResource("3_basic"), ExtResource("3_train")])
+arena_scenes = Array[PackedScene]([ExtResource("3_train")])
 
 [node name="WorldEnvironment" type="WorldEnvironment" parent="." unique_id=910425480]
 environment = ExtResource("2_env")
