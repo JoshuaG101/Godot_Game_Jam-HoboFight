@@ -3,6 +3,8 @@ extends Node3D
 const Arena = preload("res://Minigames/Sword_Fight/arenas/arena.gd")
 const PlayerScene = preload("res://Minigames/Sword_Fight/player.tscn")
 const TutorialScene = preload("res://UI/minigame_tutorial.gd")
+const GameAudioManager = preload("res://Minigames/Sword_Fight/audio_manager.gd")
+var _saved_msaa: Viewport.MSAA = Viewport.MSAA_DISABLED
 
 # Every arena that can be played. Add more scenes here later, and one is picked at random.
 @export var arena_scenes: Array[PackedScene] = []
@@ -13,6 +15,14 @@ var current_arena: Arena
 
 
 func _ready() -> void:
+	# Local SFX manager: created before the arena/train and players are spawned.
+	var game_audio := GameAudioManager.new()
+	game_audio.name = "GameAudio"
+	add_child(game_audio)
+
+	# Smooth the thin grass and leaf edges. Only for this minigame: restored in _exit_tree.
+	_saved_msaa = get_viewport().msaa_3d
+	get_viewport().msaa_3d = Viewport.MSAA_4X
 	_setup_players()
 	load_arena()
 	_show_tutorial()
@@ -55,7 +65,7 @@ func _show_tutorial() -> void:
 		"Time your Deflect to bounce away enemy strikes and avoid getting knocked off.",
 		"Knock opponents off the arena platform! Last duelist standing wins."
 	]
-	tut.setup("Sword Fight", "Slash, deflect, and knock all opponents off the arena!", controls_data, tips, 7)
+	tut.setup("Sword Fight", "Slash, deflect, and knock all opponents off the arena!", controls_data, tips, 15)
 	tut.tutorial_finished.connect(func():
 		for p in get_tree().get_nodes_in_group("players"):
 			p.set_physics_process(true)
@@ -115,3 +125,7 @@ func load_arena(index: int = -1) -> void:
 	# Frame the arena
 	camera.global_position = current_arena.camera_position
 	camera.rotation_degrees = current_arena.camera_rotation_degrees
+
+func _exit_tree() -> void:
+	if is_inside_tree():
+		get_viewport().msaa_3d = _saved_msaa

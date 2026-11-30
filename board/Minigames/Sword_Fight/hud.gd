@@ -46,7 +46,7 @@ func _ready() -> void:
 	# A row along the bottom with one label per player (class, ability, cooldown)
 	ability_row = HBoxContainer.new()
 	ability_row.alignment = BoxContainer.ALIGNMENT_CENTER
-	ability_row.add_theme_constant_override("separation", 80)
+	ability_row.add_theme_constant_override("separation", 20)
 	add_child(ability_row)
 	ability_row.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
 	ability_row.grow_vertical = Control.GROW_DIRECTION_BEGIN   # grow upward, not off-screen
@@ -85,7 +85,10 @@ func _update_ability_labels() -> void:
 	for player in get_tree().get_nodes_in_group("players"):
 		if not ability_labels.has(player.player_id):
 			var label := Label.new()
-			label.add_theme_font_size_override("font_size", 20)
+			label.add_theme_font_size_override("font_size", 18)
+			label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+			label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+			label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 			ability_row.add_child(label)
 			ability_labels[player.player_id] = label
 
@@ -99,7 +102,7 @@ func _format_player_status(player: Node3D) -> String:
 
 	# No class or no ability assigned
 	if ability == null:
-		return "P%d: %s" % [player.player_id, class_name_str]
+		return "P%d\n%s" % [player.player_id, class_name_str]
 
 	var ability_name := ability.get_ability_name()
 
@@ -110,12 +113,13 @@ func _format_player_status(player: Node3D) -> String:
 	else:
 		cd_text = "READY"
 
-	var text := "P%d: %s | %s [%s]" % [player.player_id, class_name_str, ability_name, cd_text]
+	# Line 1: player and class. Line 2: ability and cooldown.
+	var text := "P%d %s\n%s [%s]" % [player.player_id, class_name_str, ability_name, cd_text]
 
-	# Abilities can add extra text (e.g. Roulette shows what genre was rolled)
+	# Abilities can add a third line (e.g. Roulette shows what genre was rolled)
 	if ability.has_method("get_status_text"):
 		var extra: String = ability.get_status_text()
 		if extra != "":
-			text += "  (%s)" % extra
+			text += "\n%s" % extra
 
 	return text

@@ -7,6 +7,9 @@ const DashAbility = preload("res://Minigames/Sword_Fight/Abilities/dash_ability_
 const UndoAbility = preload("res://Minigames/Sword_Fight/Abilities/undo_ability_cs.gd")
 const ArtilleryAbility = preload("res://Minigames/Sword_Fight/Abilities/artillery_ability_history.gd")
 const RouletteAbility = preload("res://Minigames/Sword_Fight/Abilities/roulette_ability_music.gd")
+const DisorientAbility = preload("res://Minigames/Sword_Fight/Abilities/disorient_ability_art.gd")
+const SpearAbility = preload("res://Minigames/Sword_Fight/Abilities/spear_ability_anthropology.gd")
+
 
 # Announced once when this player is out of the match.
 signal defeated(player: Node3D)
@@ -18,6 +21,8 @@ signal was_hit(strength: float)
 @export var speed: float = 6.0          # meters per second
 @export var turn_speed: float = 12.0    # how fast the player turns to face movement
 @export var fall_limit_y: float = -8.0  # falling below this height means defeat
+@export var model_y_offset: float = -1.0   # lowers the model so its feet meet the capsule's bottom
+@export var obstacle_bounce: float = 0.7   # how much of the push comes back off a tree
 
 var knockback: Vector3 = Vector3.ZERO   # extra push from hits, decays over time
 var is_defeated: bool = false
@@ -44,6 +49,10 @@ var speed_effect_timer: float = 0.0
 var character_model: Node3D = null
 var anim_player: AnimationPlayer = null
 var current_action_lock: float = 0.0
+var _last_obstacle_smash_ms: int = -10000
+
+var reversed_timer: float = 0.0
+var disorient_label: Label3D = null
 
 # Sword and Deflect have their own scripts (sword.gd, deflect.gd)
 @onready var sword: Sword = $Sword
@@ -67,7 +76,8 @@ func _ready() -> void:
 			player_class = _map_major_to_player_class(m_id)
 	set_player_class(player_class)
 	_setup_model()
-	_apply_major_powerup()
+	_apply_player_color()
+	floor_max_angle = deg_to_rad(15.0)   # default is 45; lower = slides off edges sooner
 
 
 func _setup_inputs() -> void:
@@ -176,6 +186,7 @@ func _setup_model() -> void:
 		character_model = model_scene.instantiate()
 		character_model.name = "CharacterModel"
 		character_model.rotation.y = PI # Face forward (-Z)
+		character_model.position.y = model_y_offset
 		character_model.scale = Vector3(1.0, 1.0, 1.0)
 		add_child(character_model)
 		anim_player = character_model.find_child("AnimationPlayer", true, false) as AnimationPlayer
@@ -194,7 +205,7 @@ func _setup_model() -> void:
 	torus.outer_radius = 0.52
 	torus.rings = 24
 	ring.mesh = torus
-	ring.position = Vector3(0, 0.05, 0)
+	ring.position = Vector3(0, -0.95, 0)
 	var ring_mat = StandardMaterial3D.new()
 	var p_color = gs.get_player_color(player_id) if gs else (Color.CYAN if player_id == 1 else Color.ORANGE)
 	ring_mat.albedo_color = p_color
@@ -227,7 +238,7 @@ func play_anim(anim_name: String, loop: bool = false, blend_time: float = 0.15) 
 		anim_player.play(anim_name, blend_time)
 
 
-func _apply_major_powerup() -> void:
+func _apply_player_color() -> void:
 	var gs = _get_game_state()
 	if not gs:
 		return
@@ -243,44 +254,41 @@ func _apply_major_powerup() -> void:
 		mat.roughness = 0.4
 		mesh_inst.material_override = mat
 
-	var m_id: String = p_data.get("major_id", "")
-	match m_id.to_lower():
-		"cs":
-			speed = 7.2
-			turn_speed = 16.0
-		"business", "history":
-			set_meta("knockback_resist", 0.6)
-		"arts":
-			speed = 6.8
-			turn_speed = 18.0
-		"engineering", "anthro":
-			set_meta("knockback_mult", 1.45)
-		"premed", "music":
-			if deflect:
-				deflect.deflect_time = 0.45
-		"philosophy", "religion":
-			set_meta("knockback_resist", 0.5)
-
 
 func _physics_process(delta: float) -> void:
-	gather_input()   # LOCAL PLAYER ONLY (online: remote players get input from the network)
+	# Defeated players can keep falling/settling physically, but cannot act or make attack sounds.
+	if is_defeated:
+		input_dir = Vector2.ZERO
+		attack_pressed = false
+		deflect_pressed = false
+		ability_pressed = false
+	else:
+		gather_input()   # LOCAL PLAYER ONLY (online: remote players get input from the network)
+
 	simulate(delta)
+
+	# Check defeat before processing actions so a player crossing the fall limit
+	# cannot start one more swing on that same physics frame.
+	if global_position.y < fall_limit_y:
+		defeat()
 
 	if current_action_lock > 0.0:
 		current_action_lock -= delta
 
 	# Attacking, deflecting and abilities have rules about what can overlap.
+	# Defeated players are no longer allowed to perform any of these actions.
 	# HOST DECIDES (online: the host validates attack, deflect and ability requests)
-	if deflect_pressed and not sword.is_swinging() and not is_dashing():
-		deflect.try_deflect()
-		play_anim("block", false, 0.08)
-		current_action_lock = 0.35
-	if attack_pressed and not deflect.is_active() and not is_dashing():
-		sword.try_attack()
-		play_anim("slash", false, 0.08)
-		current_action_lock = 0.35
-	if ability_pressed and ability != null:
-		ability.try_use()
+	if not is_defeated:
+		if deflect_pressed and not sword.is_swinging() and not is_dashing():
+			deflect.try_deflect()
+			play_anim("block", false, 0.08)
+			current_action_lock = 0.35
+		if attack_pressed and not deflect.is_active() and not is_dashing():
+			sword.try_attack()
+			play_anim("slash", false, 0.08)
+			current_action_lock = 0.35
+		if ability_pressed and ability != null:
+			ability.try_use()
 
 	# Update locomotion animation when not performing action
 	if current_action_lock <= 0.0 and not is_defeated:
@@ -288,10 +296,6 @@ func _physics_process(delta: float) -> void:
 			play_anim("run", true, 0.12)
 		else:
 			play_anim("idle", true, 0.15)
-
-	# Falling off the arena means defeat
-	if global_position.y < fall_limit_y:
-		defeat()
 
 
 # Reads this player's keyboard and stores it in the state variables above.
@@ -306,6 +310,8 @@ func gather_input() -> void:
 		ability_pressed = Input.is_action_just_pressed("p%d_ability" % player_id)
 	else:
 		ability_pressed = false
+	if reversed_timer > 0.0:
+		input_dir = -input_dir
 
 
 # All movement logic, using only the state variables above.
@@ -319,6 +325,11 @@ func simulate(delta: float) -> void:
 		power_effect_timer -= delta
 		if power_effect_timer <= 0.0:
 			power_effect = 1.0
+			
+	if reversed_timer > 0.0:
+		reversed_timer -= delta
+		if reversed_timer <= 0.0 and disorient_label != null:
+			disorient_label.visible = false
 
 	# Map 2D input onto the ground plane (X and Z), slowed while deflecting
 	var move := Vector3(input_dir.x, 0.0, input_dir.y) * (speed * speed_effect) * deflect.get_speed_multiplier()
@@ -327,6 +338,10 @@ func simulate(delta: float) -> void:
 	if dash_left > 0.0:
 		dash_left -= delta
 		move = dash_velocity
+
+	# Keep the incoming push before it decays; this lets us distinguish a hit-driven
+	# collision from a player simply walking into an obstacle.
+	var impact_knockback := knockback
 
 	# Set horizontal velocity only, so gravity (y) isn't overwritten
 	velocity.x = move.x + knockback.x
@@ -344,8 +359,44 @@ func simulate(delta: float) -> void:
 		var target_angle := atan2(-move.x, -move.z)
 		rotation.y = lerp_angle(rotation.y, target_angle, turn_speed * delta)
 
-	# Move, sliding along any collisions
+	# Move, sliding along any collisions.
 	move_and_slide()
+
+	# Only play the impact effect when hit-driven knockback actually pushes the
+	# player into an arena obstacle. Ordinary walking contact stays silent.
+	for i in get_slide_collision_count():
+		var hit := get_slide_collision(i)
+		var collider := hit.get_collider() as Node
+		if collider == null or not collider.is_in_group("obstacles"):
+			continue
+
+		var normal := hit.get_normal()
+		normal.y = 0.0
+		var was_pushed_into_obstacle := (
+			impact_knockback.length() > 1.0
+			and normal != Vector3.ZERO
+			and impact_knockback.dot(normal) < 0.0
+		)
+		if was_pushed_into_obstacle:
+			_play_obstacle_smash()
+			if knockback.length() > 1.0 and knockback.dot(normal) < 0.0:
+				knockback = knockback.bounce(normal.normalized()) * obstacle_bounce
+		break
+
+
+func _play_obstacle_smash() -> void:
+	# Prevent a continuous rattle if the player stays pressed against an obstacle.
+	var now_ms := Time.get_ticks_msec()
+	if now_ms - _last_obstacle_smash_ms < 450:
+		return
+	_last_obstacle_smash_ms = now_ms
+	_play_sfx(&"table_smash", -2.0)
+
+
+func _play_sfx(sound_name: StringName, volume_db: float = 0.0) -> void:
+	var audio_manager := get_tree().get_first_node_in_group("game_audio")
+	if audio_manager != null and audio_manager.has_method("play_sfx"):
+		audio_manager.play_sfx(sound_name, volume_db)
 
 
 func apply_power_effect(mult: float, duration: float) -> void:
@@ -357,6 +408,20 @@ func apply_speed_effect(mult: float, duration: float) -> void:
 	speed_effect = mult
 	speed_effect_timer = duration
 
+func apply_disorient(duration: float) -> void:
+	reversed_timer = duration
+	# A small "?!" over the head so players know why their controls flipped
+	if disorient_label == null:
+		disorient_label = Label3D.new()
+		disorient_label.text = "?!"
+		disorient_label.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+		disorient_label.pixel_size = 0.02
+		disorient_label.font_size = 48
+		disorient_label.position = Vector3(0, 2.7, 0)
+		disorient_label.modulate = Color(0.8, 0.3, 1.0)
+		disorient_label.outline_size = 8
+		add_child(disorient_label)
+	disorient_label.visible = true
 
 func get_power_effect() -> float:
 	var atk_mult: float = get_meta("knockback_mult") if has_meta("knockback_mult") else 1.0
@@ -365,14 +430,17 @@ func get_power_effect() -> float:
 
 # The one entry point for being hit by a sword. Decides what the hit does.
 # HOST DECIDES (online: only the host should run this)
-func receive_hit(direction: Vector3, strength: float, attacker: Node3D) -> void:
-	# A deflect only works against attackers in front of us
+func receive_hit(direction: Vector3, strength: float, attacker: Node3D) -> bool:
+	# Returns true when the hit is deflected, false when it lands.
+	# A deflect only works against attackers in front of us.
 	if deflect.blocks_hit_from(attacker.global_position):
-		# Hit cancelled, and the attacker gets a small recoil
+		# Hit cancelled, and the attacker gets a small recoil.
 		attacker.apply_knockback(-direction, deflect.recoil_strength)
-		return
+		_play_sfx(&"sword_clash", -1.0)
+		return true
 	apply_knockback(direction, strength)
 	was_hit.emit(strength)
+	return false
 
 
 # Hits that can't be deflected, such as arena hazards like the train.
@@ -397,6 +465,12 @@ func defeat() -> void:
 	if is_defeated:
 		return   # only announce once
 	is_defeated = true
+	attack_pressed = false
+	deflect_pressed = false
+	ability_pressed = false
+	input_dir = Vector2.ZERO
+	if is_instance_valid(sword):
+		sword.cancel_swing()
 	defeated.emit(self)
 
 
@@ -434,6 +508,10 @@ func _create_ability(type: PlayerClass.Type) -> Ability:
 			return ArtilleryAbility.new()
 		PlayerClass.Type.MUSIC:
 			return RouletteAbility.new()
+		PlayerClass.Type.ART:
+			return DisorientAbility.new()
+		PlayerClass.Type.ANTHROPOLOGY:
+			return SpearAbility.new()
 	return null
 
 
