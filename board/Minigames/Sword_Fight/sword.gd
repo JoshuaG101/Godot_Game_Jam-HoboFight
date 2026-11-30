@@ -11,6 +11,7 @@ var swing_left: float = 0.0        # time remaining in the current swing
 var cooldown_left: float = 0.0     # time until another swing is allowed
 var already_hit: Array = []        # bodies hit during this swing
 var power_multiplier: float = 1.0  # 1.0 normally, higher in sudden death
+var swing_had_contact: bool = false
 
 # The node holding the sword (the Player). Used to ignore self and aim knockback.
 @onready var wielder: Node3D = get_parent()
@@ -25,6 +26,11 @@ func _ready() -> void:
 
 
 func _physics_process(delta: float) -> void:
+	# A swing must not continue or play its whiff sound after its wielder is defeated.
+	if not is_instance_valid(wielder) or bool(wielder.get("is_defeated")):
+		cancel_swing()
+		return
+
 	cooldown_left = maxf(cooldown_left - delta, 0.0)
 
 	if swing_left > 0.0:
@@ -41,21 +47,33 @@ func _physics_process(delta: float) -> void:
 		if swing_left <= 0.0:
 			visible = false
 			monitoring = false
+			if not swing_had_contact:
+				_play_sfx(&"sword_whiff", -2.0)
 
 
 # Called by the player when the attack button is pressed.
 # HOST DECIDES (online: clients request an attack, the host runs it)
 func try_attack() -> void:
+	if not is_instance_valid(wielder) or bool(wielder.get("is_defeated")):
+		return
 	if cooldown_left > 0.0:
 		return
 	swing_left = swing_time
 	cooldown_left = attack_cooldown
 	already_hit.clear()
+	swing_had_contact = false
 
 	# Start the blade at the left edge of the arc
 	rotation.y = deg_to_rad(swing_arc_degrees) / 2.0
 	visible = true
 	monitoring = true
+
+
+# Cancels an active swing without playing the missed-swing sound.
+func cancel_swing() -> void:
+	swing_left = 0.0
+	visible = false
+	monitoring = false
 
 
 # True while a swing is in progress (the hitbox is active).
@@ -82,6 +100,9 @@ func set_sudden_death(active: bool) -> void:
 # Runs when something enters the hitbox.
 # HOST DECIDES (online: only the host should apply hits)
 func _on_body_entered(body: Node3D) -> void:
+	# Defeated players cannot land hits, even if a signal arrives during cancellation.
+	if not is_instance_valid(wielder) or bool(wielder.get("is_defeated")):
+		return
 	# Ignore ourselves, the floor, and anything that can't be hit
 	if body == wielder or not body.has_method("receive_hit"):
 		return
@@ -97,4 +118,13 @@ func _on_body_entered(body: Node3D) -> void:
 	elif wielder.has_meta("knockback_mult"):
 		atk_mult = wielder.get_meta("knockback_mult")
 	var strength: float = knockback_strength * power_multiplier * atk_mult
-	body.receive_hit(direction, strength, wielder)
+	swing_had_contact = true
+	var was_deflected: bool = bool(body.call("receive_hit", direction, strength, wielder))
+	if not was_deflected:
+		_play_sfx(&"sword_hit", -1.0)
+
+
+func _play_sfx(sound_name: StringName, volume_db: float = 0.0) -> void:
+	var audio_manager := get_tree().get_first_node_in_group("game_audio")
+	if audio_manager != null and audio_manager.has_method("play_sfx"):
+		audio_manager.play_sfx(sound_name, volume_db)

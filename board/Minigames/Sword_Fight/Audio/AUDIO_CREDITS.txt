@@ -1,0 +1,29 @@
+AUDIO CREDITS — SWORD FIGHT MINIGAME
+
+sword_hit.ogg
+  "Slash2.ogg" by Wenpire
+  https://freesound.org/people/Wenpire/sounds/574820/
+  License: Creative Commons 0 (CC0)
+
+sword_whiff.wav
+  "Sword Swing B - Soft 05.wav" by Glaneur de sons
+  https://freesound.org/people/Glaneur-de-sons/sounds/420626/
+  License: Creative Commons Attribution 4.0 (CC BY 4.0)
+  Attribution required: include the title, creator, source link, and license link.
+  License: https://creativecommons.org/licenses/by/4.0/
+
+sword_clash.wav
+  "Swords Clash - High Quality #3" by Christopherderp
+  https://freesound.org/people/Christopherderp/sounds/364531/
+  License: Creative Commons 0 (CC0)
+
+table_smash.wav
+  "Table Smash" by NeoSpica
+  https://freesound.org/people/NeoSpica/sounds/434146/
+  License: Creative Commons 0 (CC0)
+
+train_bells.wav
+  "bells003.wav" by juliobertoso
+  https://freesound.org/people/juliobertoso/sounds/570600/
+  License: Creative Commons 0 (CC0)
+

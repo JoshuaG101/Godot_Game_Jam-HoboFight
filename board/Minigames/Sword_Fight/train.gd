@@ -19,6 +19,7 @@ var wait_left: float = 0.0
 var flash_time: float = 0.0
 var already_hit: Array = []      # players already launched on this pass
 var track_material: StandardMaterial3D
+var train_bells_active: bool = false
 
 
 func _ready() -> void:
@@ -44,8 +45,14 @@ func _physics_process(delta: float) -> void:
 			moving = false
 			wait_left = wait_time
 			direction = -direction
+			_stop_train_bells()
 	else:
 		wait_left -= delta
+
+		# Start the crossing bells when the red warning lights begin flashing.
+		if wait_left <= warning_time and not train_bells_active:
+			_start_train_bells()
+
 		if wait_left <= 0.0:
 			moving = true
 			already_hit.clear()
@@ -80,4 +87,25 @@ func _on_body_entered(body: Node3D) -> void:
 	if side == 0.0:
 		side = 1.0
 	var push := Vector3(direction * forward_push, 0.0, side * sideways_push)
+	_play_sfx(&"table_smash", -2.0)
 	body.receive_unblockable_hit(push, knockback_strength)
+
+
+func _start_train_bells() -> void:
+	train_bells_active = true
+	var audio_manager := get_tree().get_first_node_in_group("game_audio")
+	if audio_manager != null and audio_manager.has_method("start_train_bells"):
+		audio_manager.start_train_bells()
+
+
+func _stop_train_bells() -> void:
+	train_bells_active = false
+	var audio_manager := get_tree().get_first_node_in_group("game_audio")
+	if audio_manager != null and audio_manager.has_method("stop_train_bells"):
+		audio_manager.stop_train_bells(0.2)
+
+
+func _play_sfx(sound_name: StringName, volume_db: float = 0.0) -> void:
+	var audio_manager := get_tree().get_first_node_in_group("game_audio")
+	if audio_manager != null and audio_manager.has_method("play_sfx"):
+		audio_manager.play_sfx(sound_name, volume_db)
