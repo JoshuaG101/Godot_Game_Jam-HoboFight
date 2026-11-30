@@ -3,6 +3,7 @@ extends Node3D
 const Arena = preload("res://Minigames/Sword_Fight/arenas/arena.gd")
 const PlayerScene = preload("res://Minigames/Sword_Fight/player.tscn")
 const TutorialScene = preload("res://UI/minigame_tutorial.gd")
+const GameAudioManager = preload("res://Minigames/Sword_Fight/audio_manager.gd")
 var _saved_msaa: Viewport.MSAA = Viewport.MSAA_DISABLED
 
 # Every arena that can be played. Add more scenes here later, and one is picked at random.
@@ -14,6 +15,11 @@ var current_arena: Arena
 
 
 func _ready() -> void:
+	# Local SFX manager: created before the arena/train and players are spawned.
+	var game_audio := GameAudioManager.new()
+	game_audio.name = "GameAudio"
+	add_child(game_audio)
+
 	# Smooth the thin grass and leaf edges. Only for this minigame: restored in _exit_tree.
 	_saved_msaa = get_viewport().msaa_3d
 	get_viewport().msaa_3d = Viewport.MSAA_4X

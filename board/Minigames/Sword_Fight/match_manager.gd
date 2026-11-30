@@ -84,6 +84,11 @@ func _on_player_defeated(_loser: Node3D) -> void:
 func end_match(winner_id: int) -> void:
 	match_over = true
 
+	# Stop the warning sound if the match ends mid-train-pass.
+	var game_audio := get_tree().get_first_node_in_group("game_audio")
+	if game_audio != null and game_audio.has_method("stop_train_bells"):
+		game_audio.stop_train_bells(0.15)
+
 	# Freeze every player so nothing keeps happening after the match
 	for player in get_tree().get_nodes_in_group("players"):
 		player.set_physics_process(false)
