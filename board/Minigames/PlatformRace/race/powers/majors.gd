@@ -81,6 +81,33 @@ const GLITCH_STEP := 0.16
 const GLITCH_JUMP := 1.6
 
 
+## The board game's major ids (GameState.AVAILABLE_MAJORS) → Major.
+const GAME_IDS := {
+	"cs": Major.COMPUTER_SCIENCE,
+	"arts": Major.ART,
+	"anthro": Major.ANTHROPOLOGY,
+	"history": Major.HISTORY,
+	"music": Major.MUSIC,
+	"religion": Major.RELIGION,
+}
+
+
+## Converts a board major id ("cs", "history"...) or a major name to a Major.
+## Unknown ids fall back to Computer Science.
+static func from_game_id(id: String) -> int:
+	var key := id.to_lower().strip_edges()
+	if GAME_IDS.has(key):
+		return GAME_IDS[key]
+	for m in COUNT:
+		if str(INFO[m]["name"]).to_lower() == key or str(INFO[m]["short"]).to_lower() == key:
+			return m
+	if key.begins_with("art") or key.contains("fine art"):
+		return Major.ART
+	if key.begins_with("religion") or key.contains("philosophy") or key.contains("theology"):
+		return Major.RELIGION
+	return Major.COMPUTER_SCIENCE
+
+
 static func info(major: int) -> Dictionary:
 	return INFO[clampi(major, 0, COUNT - 1)]
 

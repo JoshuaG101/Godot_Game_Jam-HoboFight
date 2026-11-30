@@ -87,6 +87,8 @@ func _ready() -> void:
 	print("RESULT: %s (%d failure%s)" % ["PASS" if failures == 0 else "FAIL", failures, "" if failures == 1 else "s"])
 	race.queue_free()
 	await _frames(3)
+	PRBoardLink.stop_board_music(get_tree())
+	await _frames(2)
 	OS.delay_msec(150)
 	await _frames(2)
 	get_tree().quit(0 if failures == 0 else 1)

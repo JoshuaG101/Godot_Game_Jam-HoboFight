@@ -10,6 +10,9 @@ extends Node3D
 @export var top_y := 56.0
 ## Arched windows on the back wall (course-local x, y of the window centre).
 @export var windows: PackedVector2Array = PackedVector2Array()
+## Team banners on the back wall (course-local x, y of the cloth's centre).
+## Place them in open wall: not behind platforms, lift tracks, flags or torches.
+@export var banners: PackedVector2Array = PackedVector2Array()
 
 var _checkpoints: Array[PRCheckpoint] = []
 var _devices: Array[PRDevice] = []
@@ -17,6 +20,9 @@ var _traps: Array[PRTrap] = []
 var _gates: Array[PRFinishGate] = []
 
 static var _window_mat: ShaderMaterial
+## Back-wall decor ignores shadows like the wall itself, so ledges don't paint
+## dark blotches over banners and window frames.
+static var _decor_mats := {}
 
 
 func _ready() -> void:
@@ -147,12 +153,8 @@ func _build_backdrop() -> void:
 	add_child(back, false, Node.INTERNAL_MODE_BACK)
 	for w in windows:
 		_add_window(w)
-	# Team banners hang down the back wall on both sides.
-	for side in [-1.0, 1.0]:
-		var y := 4.0
-		while y < top_y - 4.0:
-			_add_banner(Vector3(side * 6.2, y, -2.95))
-			y += 13.0
+	for b in banners:
+		_add_banner(Vector3(b.x, b.y, -2.95))
 
 
 func _add_window(at: Vector2) -> void:
@@ -160,7 +162,7 @@ func _add_window(at: Vector2) -> void:
 	var fm := BoxMesh.new()
 	fm.size = Vector3(2.0, 3.0, 0.12)
 	frame.mesh = fm
-	frame.material_override = PRBlock.material_for(PRBlock.Look.TRIM)
+	frame.material_override = _decor_material(PRBlock.Look.TRIM)
 	frame.position = Vector3(at.x, at.y, -2.97)
 	frame.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	add_child(frame, false, Node.INTERNAL_MODE_BACK)
@@ -177,13 +179,22 @@ func _add_window(at: Vector2) -> void:
 	var bm := BoxMesh.new()
 	bm.size = Vector3(0.1, 2.6, 0.05)
 	bar.mesh = bm
-	bar.material_override = PRBlock.material_for(PRBlock.Look.IRON)
+	bar.material_override = _decor_material(PRBlock.Look.IRON)
 	bar.position = Vector3(at.x, at.y, -2.86)
 	add_child(bar, false, Node.INTERNAL_MODE_BACK)
 	var bar2 := bar.duplicate() as MeshInstance3D
 	bar2.rotation_degrees.z = 90.0
 	bar2.scale = Vector3(1, 0.62, 1)
 	add_child(bar2, false, Node.INTERNAL_MODE_BACK)
+
+
+## A block look's material for back-wall decor: the same, but shadow-free.
+static func _decor_material(look: PRBlock.Look) -> StandardMaterial3D:
+	if not _decor_mats.has(look):
+		var m := PRBlock.material_for(look).duplicate() as StandardMaterial3D
+		m.disable_receive_shadows = true
+		_decor_mats[look] = m
+	return _decor_mats[look]
 
 
 ## A dusk sky seen through a window: orange at the bottom, purple at the top,
@@ -224,6 +235,7 @@ func _add_banner(at: Vector3) -> void:
 	var mat := StandardMaterial3D.new()
 	mat.albedo_color = c.darkened(0.25)
 	mat.roughness = 1.0
+	mat.disable_receive_shadows = true
 	cloth.material_override = mat
 	cloth.position = at
 	cloth.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -232,7 +244,7 @@ func _add_banner(at: Vector3) -> void:
 	var tm := BoxMesh.new()
 	tm.size = Vector3(1.3, 0.12, 0.12)
 	trim.mesh = tm
-	trim.material_override = PRBlock.material_for(PRBlock.Look.TRIM)
+	trim.material_override = _decor_material(PRBlock.Look.TRIM)
 	trim.position = at + Vector3(0, 1.62, 0.05)
 	add_child(trim, false, Node.INTERNAL_MODE_BACK)
 	var crest := Label3D.new()

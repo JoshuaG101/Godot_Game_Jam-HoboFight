@@ -9,6 +9,7 @@
 [ext_resource type="Script" path="res://Minigames/PlatformRace/race/ui/race_hud.gd" id="7_hud"]
 [ext_resource type="Script" path="res://Minigames/PlatformRace/race/ui/race_overlays.gd" id="8_overlays"]
 [ext_resource type="Script" path="res://Minigames/PlatformRace/race/core/race_sfx.gd" id="9_sfx"]
+[ext_resource type="Script" path="res://Minigames/PlatformRace/race/ui/split_view.gd" id="10_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
 sky_top_color = Color(0.2, 0.14, 0.36, 1)
@@ -96,10 +97,11 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 
-[node name="ViewBlue" type="SubViewportContainer" parent="Views/Split"]
+[node name="ViewBlue" type="TextureRect" parent="Views/Split"]
 layout_mode = 2
 size_flags_horizontal = 3
-stretch = true
+expand_mode = 1
+script = ExtResource("10_view")
 
 [node name="SubViewport" type="SubViewport" parent="Views/Split/ViewBlue"]
 handle_input_locally = false
@@ -118,10 +120,11 @@ custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 color = Color(0.027, 0.039, 0.07, 1)
 
-[node name="ViewGold" type="SubViewportContainer" parent="Views/Split"]
+[node name="ViewGold" type="TextureRect" parent="Views/Split"]
 layout_mode = 2
 size_flags_horizontal = 3
-stretch = true
+expand_mode = 1
+script = ExtResource("10_view")
 
 [node name="SubViewport" type="SubViewport" parent="Views/Split/ViewGold"]
 handle_input_locally = false

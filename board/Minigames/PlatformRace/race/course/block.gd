@@ -127,7 +127,7 @@ static func material_for(which: Look) -> StandardMaterial3D:
 		mat.uv1_triplanar = true
 		mat.uv1_world_triplanar = true
 		mat.uv1_scale = Vector3(0.5, 0.5, 0.5)
-		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
+		mat.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	if which == Look.IRON:
 		mat.metallic = 0.7
 		mat.roughness = 0.45

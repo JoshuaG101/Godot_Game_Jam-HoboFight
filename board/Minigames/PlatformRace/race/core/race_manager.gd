@@ -2,12 +2,14 @@ class_name PRRaceManager
 extends Node3D
 ## PlatformRace root. Runs the match flow, the race timer, win / timeout / draw,
 ## HELP BOOST and SPREE, and the end-of-race choices. Joins the other parts
-## together with signals. PlatformRace is standalone: it uses no board-game
-## systems (later the main game can hand it a roster with majors already set).
+## together with signals. Everything it shares with the board game (majors,
+## coins, music, returning to the board) goes through PRBoardLink.
 ##
-## Flow: SIDES (controllers pick seats) → MAJORS (everyone picks a major) →
-##       VERSUS → COUNTDOWN → RACING ⇄ PAUSED → RESULTS →
-##       Rematch (same seats and majors) / Change sides & majors / Quit
+## From the board: [SIDES if controllers are plugged in] → INTRO (the players'
+##   board majors, controls, ready up) → COUNTDOWN → RACING ⇄ PAUSED → RESULTS
+##   → Continue to the board.
+## On its own:     [SIDES] → MAJORS → INTRO → … → RESULTS → Rematch / Change
+##   sides & majors / Quit. A Rematch reloads straight to the VS splash.
 
 signal state_changed(state: int)
 signal race_finished(result: Dictionary)
@@ -15,7 +17,7 @@ signal race_finished(result: Dictionary)
 signal restart_requested(roster: Dictionary, skip_select: bool)
 signal quit_requested
 
-enum State { SIDES, MAJORS, VERSUS, COUNTDOWN, RACING, PAUSED, RESULTS }
+enum State { SIDES, MAJORS, INTRO, VERSUS, COUNTDOWN, RACING, PAUSED, RESULTS }
 
 const MAJOR_MODELS: Dictionary = {
 	PRMajors.Major.ART: preload("res://art_animations.tscn"),
@@ -34,10 +36,14 @@ const META_KEY := &"pr_platform_race_next"
 ## Starting majors so a quick start still shows four different powers.
 const DEFAULT_MAJORS: Array[int] = [PRMajors.Major.ART, PRMajors.Major.MUSIC, PRMajors.Major.HISTORY, PRMajors.Major.COMPUTER_SCIENCE]
 
+## Seconds the results stay up in a board game before it returns by itself.
+const RESULTS_AUTO_CONTINUE := 20.0
+
 ## Tests turn this off so the scene never reloads or quits.
 @export var allow_scene_change := true
-## Show the side select and major select first (skipped on Rematch).
-@export var show_select := true
+## Take the players' majors from the board game when it is running. Tests turn
+## this off to check the standalone flow (major select).
+@export var use_board := true
 ## Tests: skip the menus and start the countdown at once (keyboard seats).
 @export var auto_ready := false
 
@@ -73,24 +79,9 @@ var _finish_events: Array = []
 var _checkpoint_times: Array[Dictionary] = [{}, {}]
 var _resume_time := 0.0
 var _results_menu_on := false
-
-
-static func major_from_gamestate(m_id: String) -> int:
-	match m_id.to_lower():
-		"cs", "computer science":
-			return PRMajors.Major.COMPUTER_SCIENCE
-		"arts", "fine arts", "art":
-			return PRMajors.Major.ART
-		"business", "business & finance":
-			return PRMajors.Major.HISTORY
-		"engineering", "architecture":
-			return PRMajors.Major.ANTHROPOLOGY
-		"premed", "pre-med":
-			return PRMajors.Major.MUSIC
-		"philosophy", "theology":
-			return PRMajors.Major.RELIGION
-		_:
-			return PRMajors.Major.COMPUTER_SCIENCE
+## The majors came from the board game, so the major select is skipped.
+var _majors_locked := false
+var _coins_awarded := false
 
 
 func _ready() -> void:
@@ -99,33 +90,31 @@ func _ready() -> void:
 	for path in ["World", "RunnerBlue", "RunnerGold", "BuddyBlue", "BuddyGold", "Views", "HUD"]:
 		get_node(path).process_mode = Node.PROCESS_MODE_PAUSABLE
 	get_tree().paused = false
+	# Another scene's slow motion must never carry into the race.
+	Engine.time_scale = 1.0
 
 	var carry: Dictionary = get_tree().root.get_meta(META_KEY, {})
 	if get_tree().root.has_meta(META_KEY):
 		get_tree().root.remove_meta(META_KEY)
+	var board := use_board and PRBoardLink.has_board(get_tree())
 	if carry.has("roster"):
 		roster = PRRoster.from_dict(carry["roster"])
-	elif GameState and GameState.player_data.size() >= 4:
-		roster = PRRoster.keyboard_only()
-		roster.majors = [
-			major_from_gamestate(GameState.player_data[0].get("major_id", "")),
-			major_from_gamestate(GameState.player_data[1].get("major_id", "")),
-			major_from_gamestate(GameState.player_data[2].get("major_id", "")),
-			major_from_gamestate(GameState.player_data[3].get("major_id", ""))
-		]
-		show_select = false
 	else:
 		roster = PRRoster.keyboard_only()
 		roster.majors = DEFAULT_MAJORS.duplicate()
+	if board:
+		# Each player keeps the major they picked for the board game.
+		roster.majors = PRBoardLink.board_majors(get_tree())
+		_majors_locked = true
 	input.bind_roster(roster)
 	overlays.bind(input, roster)
+	overlays.board_mode = board
 
 	for team in 2:
 		var course := courses[team]
 		course.set_team(team)
 		var r := runners[team]
-		var maj := roster.runner_major(team)
-		r.setup(team, get_model_for_major(maj), "", maj)
+		r.setup(team, null, "", roster.runner_major(team))
 		r.place_at(course.get_start_position(), 1)
 		var cp1 := course.get_checkpoint(1)
 		if cp1:
@@ -155,13 +144,28 @@ func _ready() -> void:
 	overlays.sides.confirmed.connect(_on_sides_confirmed)
 	overlays.majors.confirmed.connect(_on_majors_confirmed)
 	overlays.majors.back_requested.connect(func() -> void: _enter(State.SIDES))
+	overlays.intro.confirmed.connect(func() -> void: _enter(State.COUNTDOWN))
+	overlays.intro.tutorial_requested.connect(_open_tutorial)
+	overlays.tutorial.closed.connect(_on_tutorial_closed)
 
 	if auto_ready:
 		_enter(State.COUNTDOWN)
-	elif carry.get("skip_select", false) or not show_select:
+	elif carry.get("skip_select", false):
 		_enter(State.VERSUS)
-	else:
+	elif not PRInput.connected_pads().is_empty():
 		_enter(State.SIDES)
+	else:
+		_enter(_after_sides())
+
+
+## Where the side select leads: the major select, unless the board set them.
+func _after_sides() -> State:
+	return State.INTRO if _majors_locked else State.MAJORS
+
+
+## True when the race was started from the board game.
+func is_board_game() -> bool:
+	return overlays.board_mode
 
 
 ## Hands every seat's major to its Runner power or Buddy.
@@ -190,6 +194,11 @@ func _enter(next: State) -> void:
 			overlays.sides.close()
 			overlays.majors.open(input, roster)
 			_set_controls(false)
+		State.INTRO:
+			overlays.hide_all()
+			overlays.intro.open(input, roster)
+			sfx.start_music()
+			_set_controls(false)
 		State.VERSUS:
 			overlays.hide_all()
 			overlays.show_versus(roster)
@@ -198,6 +207,7 @@ func _enter(next: State) -> void:
 		State.COUNTDOWN:
 			overlays.hide_all()
 			_last_count = -1
+			sfx.start_music()
 			_set_controls(false)
 		State.RACING:
 			get_tree().paused = false
@@ -206,7 +216,6 @@ func _enter(next: State) -> void:
 			if prev == State.COUNTDOWN:
 				overlays.show_big("GO!", PRTheme.GOLD, 0.8)
 				sfx.play("go")
-				sfx.start_music()
 			_set_controls(true)
 		State.PAUSED:
 			get_tree().paused = true
@@ -238,6 +247,9 @@ func _process(_delta: float) -> void:
 			if not _results_menu_on and _state_time >= PRConfig.RESULTS_INPUT_DELAY:
 				_results_menu_on = true
 				overlays.enable_results_menu()
+			if is_board_game() and _state_time >= RESULTS_AUTO_CONTINUE:
+				_state_time = -INF # once
+				quit()
 
 
 func _process_paused() -> void:
@@ -294,7 +306,7 @@ func _on_sides_confirmed(devices: Array) -> void:
 		roster.devices[slot] = int(devices[slot])
 	input.bind_roster(roster)
 	print(input.describe())
-	_enter(State.MAJORS)
+	_enter(_after_sides())
 
 
 func _on_majors_confirmed(picks: Array) -> void:
@@ -302,7 +314,22 @@ func _on_majors_confirmed(picks: Array) -> void:
 		roster.majors[slot] = int(picks[slot])
 	_apply_roster()
 	print(roster.describe())
-	_enter(State.VERSUS)
+	_enter(State.INTRO)
+
+
+func _open_tutorial() -> void:
+	if state != State.INTRO or not overlays.tutorial.play():
+		return
+	overlays.intro.paused = true
+	PRBoardLink.pause_board_music(get_tree(), true)
+	sfx.pause_music(true)
+
+
+func _on_tutorial_closed() -> void:
+	PRBoardLink.pause_board_music(get_tree(), false)
+	sfx.pause_music(false)
+	# Next frame, so the key that closed the video doesn't count on the intro.
+	overlays.intro.set_deferred("paused", false)
 
 
 func _on_menu_chosen(id: String) -> void:
@@ -314,7 +341,7 @@ func _on_menu_chosen(id: String) -> void:
 			restart(true)
 		"setup":
 			restart(false)
-		"quit":
+		"quit", "continue":
 			quit()
 
 
@@ -329,12 +356,12 @@ func restart(skip_select: bool) -> void:
 	get_tree().reload_current_scene()
 
 
+## Back to the board game (or quits when the race runs on its own).
 func quit() -> void:
 	if not allow_scene_change:
 		quit_requested.emit()
 		return
-	get_tree().paused = false
-	get_tree().change_scene_to_file("res://Board/Board.tscn")
+	PRBoardLink.return_to_board(get_tree())
 
 
 # --- Race events -----------------------------------------------------------------------------
@@ -457,14 +484,13 @@ func _end_race(kind: String, winner: int, reason: String) -> void:
 
 func _show_results() -> void:
 	var winner: int = result["winner"]
-	if winner >= 0 and GameState:
-		var p_runner = 1 if winner == 0 else 3
-		var p_buddy = 2 if winner == 0 else 4
-		GameState.award_coins(p_runner, 7)
-		GameState.award_coins(p_buddy, 7)
-		print("[PlatformRace] Awarded +7 coins each to Player %d and Player %d!" % [p_runner, p_buddy])
-
-	var title := "DRAW!" if winner < 0 else "%s WINS! (+7 Coins)" % PRConfig.team_name(winner).to_upper()
+	var reward := ""
+	if winner >= 0 and is_board_game():
+		if not _coins_awarded:
+			_coins_awarded = true
+			PRBoardLink.award_winners(get_tree(), winner)
+		reward = "+%d COINS  ·  %s & %s" % [PRBoardLink.WIN_COINS, PRBoardLink.player_tag(PRRoster.slot_for(winner, 0)), PRBoardLink.player_tag(PRRoster.slot_for(winner, 1))]
+	var title := "DRAW!" if winner < 0 else "%s WINS!" % PRConfig.team_name(winner).to_upper()
 	var accent := PRTheme.WHITE if winner < 0 else PRConfig.team_color(winner)
 	var reached := ["", ""]
 	for team in 2:
@@ -487,6 +513,7 @@ func _show_results() -> void:
 		"reason": result["reason"],
 		"time": PRTheme.time_text(result["time"]),
 		"rows": rows,
+		"reward": reward,
 	})
 
 

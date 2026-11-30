@@ -29,6 +29,7 @@ func _ready() -> void:
 	course = race.courses[0]
 	enemy = race.buddies[1]
 	race.buddies[0].active = false
+	_test_board_ids()
 	await _test_art_runner()
 	await _test_anthropology_runner()
 	await _test_music_runner()
@@ -44,6 +45,8 @@ func _ready() -> void:
 	print("RESULT: %s (%d failure%s)" % ["PASS" if failures == 0 else "FAIL", failures, "" if failures == 1 else "s"])
 	race.queue_free()
 	await _frames(3)
+	PRBoardLink.stop_board_music(get_tree())
+	await _frames(2)
 	OS.delay_msec(150)
 	await _frames(2)
 	get_tree().quit(0 if failures == 0 else 1)
@@ -106,6 +109,18 @@ func _wait_stun(frames := 90) -> bool:
 func _clear_status() -> void:
 	await _frames(int(PRMajors.DANCE_STUN * 60) + 10)
 	blue.invert_time = 0.0
+
+
+# --- Board majors ------------------------------------------------------------------------------
+
+func _test_board_ids() -> void:
+	var want := {"cs": M.COMPUTER_SCIENCE, "arts": M.ART, "anthro": M.ANTHROPOLOGY, "history": M.HISTORY, "music": M.MUSIC, "religion": M.RELIGION,
+		"Computer Science": M.COMPUTER_SCIENCE, "Fine Arts": M.ART, "Religion & Philosophy": M.RELIGION, "anthropology": M.ANTHROPOLOGY}
+	var wrong: PackedStringArray = []
+	for id in want:
+		if PRMajors.from_game_id(id) != want[id]:
+			wrong.append("%s → %s" % [id, PRMajors.major_name(PRMajors.from_game_id(id))])
+	_check("PW-00", wrong.is_empty(), "every board major id maps to its PlatformRace major %s" % str(wrong))
 
 
 # --- Runner powers ----------------------------------------------------------------------------------

@@ -16,7 +16,7 @@ extends Node
 ## Buddy actions:   pr2_b{team}_left/right/action/trap/mode/power
 ## Menu actions:    pr2_menu_up/down/left/right/accept/back (only read while a
 ##                  menu is open, so they may share keys with gameplay)
-## Global actions:  pr2_pause, pr2_confirm, pr2_quit, pr2_debug
+## Global actions:  pr2_pause, pr2_confirm, pr2_quit, pr2_debug, pr2_tutorial
 
 ## A seat's pad was unplugged mid-game.
 signal device_lost(slot: int)
@@ -29,7 +29,7 @@ const STICK_DEADZONE := 0.35
 const RUNNER_ACTIONS: Array[String] = ["left", "right", "jump", "power", "respawn"]
 const BUDDY_ACTIONS: Array[String] = ["left", "right", "action", "trap", "mode", "power"]
 const MENU_ACTIONS: Array[String] = ["up", "down", "left", "right", "accept", "back"]
-const GLOBAL_ACTIONS: Array[String] = ["pr2_pause", "pr2_confirm", "pr2_quit", "pr2_debug"]
+const GLOBAL_ACTIONS: Array[String] = ["pr2_pause", "pr2_confirm", "pr2_quit", "pr2_debug", "pr2_tutorial"]
 
 ## Keyboard keys per team as [physical keycode, key location].
 const RUNNER_KEYS: Array[Dictionary] = [
@@ -410,6 +410,8 @@ func _create_actions() -> void:
 	InputMap.action_add_event(&"pr2_confirm", _key(KEY_KP_ENTER))
 	InputMap.action_add_event(&"pr2_quit", _key(KEY_BACKSPACE))
 	InputMap.action_add_event(&"pr2_debug", _key(KEY_F1))
+	InputMap.action_add_event(&"pr2_tutorial", _key(KEY_TAB))
+	_add_pad_button(&"pr2_tutorial", -1, JOY_BUTTON_BACK) # any pad's View / Share
 
 
 func _add_action(action: StringName, deadzone: float = 0.5) -> void:

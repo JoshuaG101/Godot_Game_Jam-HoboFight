@@ -1,47 +1,74 @@
 extends Node
-## Headless checks for the race flow: side select → major select → VS →
-## countdown → race, pad seats (each pad drives only the seat it picked),
-## keyboard layout, pause and the controls page, checkpoint spawns, camera
-## framing, spike pits, win / timeout / draw, the results menu, and clean-up.
+## Headless checks for the race flow. From the board game: the intro shows the
+## players' board majors, everyone readies up (or it starts by itself after a
+## minute), the tutorial opens and closes, the winners get their coins once and
+## CONTINUE returns to the board. On its own: major select → intro → race and
+## Rematch. Plus pad seats (each pad drives only the seat it picked), keyboard
+## layout, pause and the controls page, checkpoint spawns, camera framing,
+## spike pits, timeout / draw, and clean-up.
 ## Run:  godot --headless --fixed-fps 60 --path board res://Minigames/PlatformRace/race/tests/race_flow_test.tscn
 
 const RACE_SCENE := preload("res://Minigames/PlatformRace/race/platform_race.tscn")
 
+## The board majors the tests give the four players (GameState ids).
+const BOARD_IDS: Array[String] = ["history", "music", "religion", "anthro"]
+const M := PRMajors.Major
+
 var failures := 0
 var race: PRRaceManager
 var _restart: Array = []
+var _quit := false
 
 
 func _ready() -> void:
-	await _test_flow()
+	await _test_board_flow()
+	await _test_autostart_and_tutorial()
+	await _test_standalone_flow()
 	_test_keys()
 	_test_pad_seats()
 	await _test_pause()
 	await _test_checkpoint_spawns()
 	await _test_camera()
 	await _test_spike_pits()
-	await _test_win_and_menu()
+	_test_split_views()
+	await _test_board_results()
+	await _test_standalone_results()
 	await _start_race()
 	await _test_timeout_draw()
 	race.queue_free()
 	await _frames(3)
 	_check("FL-09", not InputMap.has_action(&"pr2_r0_jump") and not InputMap.has_action(&"pr2_b1_action") and not InputMap.has_action(&"pr2_menu_up"), "pr2_* actions removed after the scene exits")
 	print("RESULT: %s (%d failure%s)" % ["PASS" if failures == 0 else "FAIL", failures, "" if failures == 1 else "s"])
+	PRBoardLink.stop_board_music(get_tree())
+	await _frames(2)
 	OS.delay_msec(150)
 	await _frames(2)
 	get_tree().quit(0 if failures == 0 else 1)
 
 
-func _make_race(auto: bool) -> void:
+func _make_race(auto: bool, board := true) -> void:
 	if race:
 		race.queue_free()
 		await _frames(2)
 	race = RACE_SCENE.instantiate()
 	race.allow_scene_change = false
 	race.auto_ready = auto
+	race.use_board = board
 	race.restart_requested.connect(func(roster: Dictionary, skip: bool) -> void: _restart = [roster, skip])
+	race.quit_requested.connect(func() -> void: _quit = true)
 	add_child(race)
 	await _frames(2)
+
+
+func _game_state() -> Node:
+	return get_tree().root.get_node_or_null("GameState")
+
+
+func _wait_state(want: PRRaceManager.State, max_frames := 400) -> void:
+	for i in max_frames:
+		if race.state == want:
+			return
+		await get_tree().physics_frame
 
 
 func _start_race() -> void:
@@ -50,7 +77,7 @@ func _start_race() -> void:
 		await get_tree().physics_frame
 		if race.state == PRRaceManager.State.RACING:
 			break
-	_check("FL-01g", race.state == PRRaceManager.State.RACING, "auto-ready race reaches RACING")
+	_check("FL-01l", race.state == PRRaceManager.State.RACING, "auto-ready race reaches RACING")
 
 
 func _frames(n: int) -> void:
@@ -73,13 +100,56 @@ func _check(id: String, ok: bool, detail: String) -> void:
 
 # --- Flow ------------------------------------------------------------------------------
 
-func _test_flow() -> void:
+func _test_board_flow() -> void:
+	var gs := _game_state()
+	if gs == null:
+		_check("FL-01a", false, "GameState autoload is missing")
+		return
+	for i in BOARD_IDS.size():
+		gs.call("set_player_major", i + 1, BOARD_IDS[i])
 	await _make_race(false)
-	_check("FL-01a", race.state == PRRaceManager.State.SIDES and race.overlays.sides.visible, "starts on the side select")
-	# Headless runs have no pads: the keyboard plays every seat; Enter continues.
-	await _tap(&"pr2_confirm")
-	_check("FL-01b", race.state == PRRaceManager.State.MAJORS and race.overlays.majors.visible and race.roster.devices == [-1, -1, -1, -1],
-		"Enter with no controllers puts all four seats on the keyboard and opens the major select")
+	var want := [M.HISTORY, M.MUSIC, M.RELIGION, M.ANTHROPOLOGY]
+	_check("FL-01a", race.state == PRRaceManager.State.INTRO and race.overlays.intro.visible and race.is_board_game(),
+		"from the board (no pads) the race opens on the intro screen")
+	_check("FL-01b", race.roster.majors == want and race.runners[0].power.major == M.HISTORY and race.runners[1].power.major == M.RELIGION
+		and race.buddies[0].major == M.MUSIC and race.buddies[1].major == M.ANTHROPOLOGY,
+		"every player keeps their board major: %s" % str(race.roster.majors))
+	# Each player readies with their own confirm key.
+	for slot in PRConfig.SLOT_COUNT:
+		await _tap(PRInput.seat_confirm(slot))
+	_check("FL-01c", race.overlays.intro.all_ready(), "each seat readies up with its own Jump / Action key")
+	await _wait_state(PRRaceManager.State.COUNTDOWN, 120)
+	_check("FL-01d", race.state == PRRaceManager.State.COUNTDOWN, "all four ready → countdown")
+	await _wait_state(PRRaceManager.State.RACING)
+	_check("FL-01e", race.state == PRRaceManager.State.RACING, "countdown → RACING")
+
+
+func _test_autostart_and_tutorial() -> void:
+	await _make_race(false)
+	var intro := race.overlays.intro
+	_check("FL-01f", PRIntroScreen.AUTOSTART == 60.0 and intro.time_left > 59.5, "the intro starts a 60 s auto-start countdown (%.1f s left)" % intro.time_left)
+	if PRIntroScreen.has_tutorial():
+		await _tap(&"pr2_tutorial")
+		var before := intro.time_left
+		await _frames(60)
+		var playing := race.overlays.tutorial.is_playing()
+		var waited := intro.paused and is_equal_approx(intro.time_left, before)
+		await _tap(&"pr2_pause")
+		await _frames(3)
+		var closed := not race.overlays.tutorial.is_playing() and not intro.paused and race.state == PRRaceManager.State.INTRO
+		_check("FL-01g", playing and waited and closed,
+			"Tab opens the tutorial (playing %s, countdown waits %s), Esc closes it back to the intro (%s)" % [playing, waited, closed])
+	else:
+		_check("FL-01g", false, "the tutorial video is missing")
+	intro.time_left = 0.05
+	await _wait_state(PRRaceManager.State.COUNTDOWN, 30)
+	_check("FL-01h", race.state == PRRaceManager.State.COUNTDOWN, "with nobody ready, the race starts by itself when the minute is up")
+
+
+func _test_standalone_flow() -> void:
+	await _make_race(false, false)
+	_check("FL-01i", race.state == PRRaceManager.State.MAJORS and race.overlays.majors.visible and race.roster.devices == [-1, -1, -1, -1],
+		"on its own (no board, no pads) the race opens on the major select")
 	# Blue Runner browses two to the right (A/D), everyone locks in.
 	var start: int = race.overlays.majors.picks[0]
 	await _tap(PRInput.seat_action(0, "right"))
@@ -87,18 +157,13 @@ func _test_flow() -> void:
 	var picked := wrapi(start + 2, 0, PRMajors.COUNT)
 	for slot in PRConfig.SLOT_COUNT:
 		await _tap(PRInput.seat_confirm(slot))
-	_check("FL-01c", race.overlays.majors.all_locked(), "every seat locks in with its own confirm key")
-	for i in 120:
-		await get_tree().physics_frame
-		if race.state != PRRaceManager.State.MAJORS:
-			break
-	_check("FL-01d", race.state == PRRaceManager.State.VERSUS and race.roster.majors[0] == picked and race.runners[0].power.major == picked,
-		"all locked → VS screen, and the Blue Runner's power is the major they picked (%s)" % PRMajors.major_name(picked))
-	for i in 400:
-		await get_tree().physics_frame
-		if race.state == PRRaceManager.State.RACING:
-			break
-	_check("FL-01e", race.state == PRRaceManager.State.RACING, "VS → countdown → RACING")
+	await _wait_state(PRRaceManager.State.INTRO, 120)
+	_check("FL-01j", race.state == PRRaceManager.State.INTRO and race.roster.majors[0] == picked and race.runners[0].power.major == picked,
+		"all locked → intro, and the Blue Runner's power is the major they picked (%s)" % PRMajors.major_name(picked))
+	for slot in PRConfig.SLOT_COUNT:
+		race.overlays.intro.set_ready(slot)
+	await _wait_state(PRRaceManager.State.RACING)
+	_check("FL-01k", race.state == PRRaceManager.State.RACING, "intro → countdown → RACING")
 
 
 func _test_keys() -> void:
@@ -251,27 +316,56 @@ func _test_spike_pits() -> void:
 
 # --- Results --------------------------------------------------------------------------------
 
-func _test_win_and_menu() -> void:
+func _finish_blue() -> void:
 	var gate := race.courses[0].get_finish_gate()
 	race.runners[0].place_at(gate.global_position + Vector3(0, 0.1, 0), 6)
-	for i in 30:
-		await get_tree().physics_frame
-		if race.state == PRRaceManager.State.RESULTS:
-			break
-	var ok: bool = race.state == PRRaceManager.State.RESULTS and race.result.get("winner") == 0
-	_check("FL-08a", ok and race.overlays.is_results_visible(), "Blue finishing first → results, winner %s" % race.result.get("winner"))
-	# The menu ignores input for RESULTS_INPUT_DELAY, then Accept picks REMATCH.
-	_restart = []
+	await _wait_state(PRRaceManager.State.RESULTS, 30)
+
+
+## Each half of the split screen renders at its real pixel size with 4× MSAA.
+func _test_split_views() -> void:
+	var ok := true
+	var sizes: PackedStringArray = []
+	for team_view in ["Views/Split/ViewBlue", "Views/Split/ViewGold"]:
+		var view := race.get_node(team_view) as PRSplitView
+		var sv := view.get_node("SubViewport") as SubViewport
+		sizes.append(str(sv.size))
+		ok = ok and sv.size == view.pixel_size() and sv.msaa_3d == Viewport.MSAA_4X and view.texture == sv.get_texture()
+	_check("FL-10", ok, "both halves render at full screen resolution with 4× MSAA %s" % str(sizes))
+
+
+func _test_board_results() -> void:
+	await _make_race(true)
+	await _wait_state(PRRaceManager.State.RACING)
+	var gs := _game_state()
+	var coins := [gs.call("get_player_coins", 1), gs.call("get_player_coins", 2), gs.call("get_player_coins", 3)] if gs else [0, 0, 0]
+	await _finish_blue()
+	var ok: bool = race.state == PRRaceManager.State.RESULTS and race.result.get("winner") == 0 and race.overlays.is_results_visible()
+	var paid: bool = gs != null and gs.call("get_player_coins", 1) == coins[0] + PRBoardLink.WIN_COINS and gs.call("get_player_coins", 2) == coins[1] + PRBoardLink.WIN_COINS and gs.call("get_player_coins", 3) == coins[2]
+	_check("FL-08a", ok and paid, "Blue finishing first → results, and P1 + P2 get +%d coins on the board" % PRBoardLink.WIN_COINS)
+	# The menu ignores input for RESULTS_INPUT_DELAY, then CONTINUE returns to the board.
+	_quit = false
 	await _tap(PRInput.menu_action("accept"))
-	var early := _restart.is_empty()
+	var early := not _quit
 	await _frames(int(PRConfig.RESULTS_INPUT_DELAY * 60) + 5)
 	await _tap(PRInput.menu_action("accept"))
-	_check("FL-08b", early and _restart.size() == 2 and _restart[1] == true and _restart[0]["majors"] == race.roster.majors,
-		"after the delay, REMATCH restarts with the same seats and majors")
+	var once: bool = gs != null and gs.call("get_player_coins", 1) == coins[0] + PRBoardLink.WIN_COINS
+	_check("FL-08b", early and _quit and _restart.is_empty() and once, "after the delay, CONTINUE returns to the board (no rematch, coins paid once)")
+
+
+func _test_standalone_results() -> void:
+	await _make_race(true, false)
+	await _wait_state(PRRaceManager.State.RACING)
+	await _finish_blue()
+	_restart = []
+	await _frames(int(PRConfig.RESULTS_INPUT_DELAY * 60) + 5)
+	await _tap(PRInput.menu_action("accept"))
+	_check("FL-08c", _restart.size() == 2 and _restart[1] == true and _restart[0]["majors"] == race.roster.majors,
+		"on its own, REMATCH restarts with the same seats and majors")
 	await _tap(PRInput.menu_action("down"))
 	_restart = []
 	await _tap(PRInput.menu_action("accept"))
-	_check("FL-08c", _restart.size() == 2 and _restart[1] == false, "CHANGE SIDES & MAJORS goes back to the side select")
+	_check("FL-08d", _restart.size() == 2 and _restart[1] == false, "CHANGE SIDES & MAJORS goes back to the side select")
 
 
 func _test_timeout_draw() -> void:
@@ -280,4 +374,4 @@ func _test_timeout_draw() -> void:
 		await get_tree().physics_frame
 		if race.state == PRRaceManager.State.RESULTS:
 			break
-	_check("FL-08d", race.result.get("kind") == "draw", "timeout with equal progress → %s" % race.result.get("kind"))
+	_check("FL-08e", race.result.get("kind") == "draw", "timeout with equal progress → %s" % race.result.get("kind"))

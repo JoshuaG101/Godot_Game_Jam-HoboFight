@@ -1,16 +1,20 @@
 class_name PROverlays
 extends CanvasLayer
-## Full-screen screens, built in code: side select, major select, the VS
-## splash, the countdown, pause (with the controls page), a notice (pad
-## unplugged) and results. No game rules live here; PRRaceManager decides when
-## each one shows. Runs while the tree is paused.
+## Full-screen screens, built in code: side select, major select, the intro
+## (with the tutorial video), the VS splash, the countdown, pause (with the
+## controls page), a notice (pad unplugged) and results. No game rules live
+## here; PRRaceManager decides when each one shows. Runs while the tree is paused.
 
 ## A pause / results menu option was picked: "resume", "restart", "setup",
-## "rematch" or "quit". ("controls" is handled here.)
+## "rematch", "continue" or "quit". ("controls" is handled here.)
 signal menu_chosen(id: String)
 
 var sides: PRSideSelect
 var majors: PRMajorSelect
+var intro: PRIntroScreen
+var tutorial: PRTutorialPlayer
+## Started from the board game: menus offer the way back instead of rematches.
+var board_mode := false
 
 var _root: Control
 var _backdrop: Backdrop
@@ -44,6 +48,8 @@ func _ready() -> void:
 	_root.add_child(sides)
 	majors = PRMajorSelect.new()
 	_root.add_child(majors)
+	intro = PRIntroScreen.new()
+	_root.add_child(intro)
 	_versus = _screen()
 	_pause = _screen()
 	_controls = _screen()
@@ -59,6 +65,9 @@ func _ready() -> void:
 	_big.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	_big.visible = false
 	_root.add_child(_big)
+	# The tutorial video sits above everything else.
+	tutorial = PRTutorialPlayer.new()
+	_root.add_child(tutorial)
 
 
 func bind(p_input: PRInput, p_roster: PRRoster) -> void:
@@ -76,7 +85,7 @@ func _screen() -> Control:
 
 
 func _process(delta: float) -> void:
-	_backdrop.visible = sides.visible or majors.visible or _versus.visible or _pause.visible or _controls.visible or _notice.visible or _results.visible
+	_backdrop.visible = sides.visible or majors.visible or intro.visible or _versus.visible or _pause.visible or _controls.visible or _notice.visible or _results.visible
 	if _big_time > 0.0:
 		_big_time -= delta
 		var t := 1.0 - _big_time / _big_total
@@ -93,6 +102,8 @@ func _process(delta: float) -> void:
 func hide_all() -> void:
 	sides.close()
 	majors.close()
+	intro.close()
+	tutorial.close()
 	for c in [_versus, _pause, _controls, _notice, _results]:
 		(c as Control).visible = false
 
@@ -197,7 +208,10 @@ func show_pause(on: bool) -> void:
 	_pause.visible = on
 	_controls.visible = false
 	if on:
-		_pause_menu.set_items([["resume", "RESUME"], ["controls", "CONTROLS"], ["restart", "RESTART"], ["setup", "CHANGE SIDES & MAJORS"], ["quit", "QUIT"]])
+		if board_mode:
+			_pause_menu.set_items([["resume", "RESUME"], ["controls", "CONTROLS"], ["restart", "RESTART"], ["setup", "CHANGE SIDES"], ["quit", "QUIT TO BOARD"]])
+		else:
+			_pause_menu.set_items([["resume", "RESUME"], ["controls", "CONTROLS"], ["restart", "RESTART"], ["setup", "CHANGE SIDES & MAJORS"], ["quit", "QUIT"]])
 
 
 func is_pause_visible() -> bool:
@@ -337,6 +351,10 @@ func show_results(data: Dictionary) -> void:
 	var reason := PRTheme.label("%s   ·   %s" % [data.get("reason", ""), data.get("time", "")], 17, PRTheme.WHITE)
 	reason.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	col.add_child(reason)
+	if str(data.get("reward", "")) != "":
+		var reward := PRTheme.chip(str(data["reward"]), PRTheme.GOLD, 16)
+		reward.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
+		col.add_child(reward)
 
 	var table := PanelContainer.new()
 	table.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -366,7 +384,10 @@ func show_results(data: Dictionary) -> void:
 	_results_menu.enabled = false
 	_results_menu.chosen.connect(func(id: String) -> void: menu_chosen.emit(id))
 	col.add_child(_results_menu)
-	_results_menu.set_items([["rematch", "REMATCH"], ["setup", "CHANGE SIDES & MAJORS"], ["quit", "QUIT"]])
+	if board_mode:
+		_results_menu.set_items([["continue", "CONTINUE TO BOARD"]])
+	else:
+		_results_menu.set_items([["rematch", "REMATCH"], ["setup", "CHANGE SIDES & MAJORS"], ["quit", "QUIT"]])
 	_results.visible = true
 
 

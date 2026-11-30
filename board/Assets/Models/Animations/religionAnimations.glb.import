@@ -4,12 +4,12 @@ importer="scene"
 importer_version=1
 type="PackedScene"
 uid="uid://upbbswcilenb"
-path="res://.godot/imported/ReligionAnimations.glb-1bc59375243eb24e84cb575491ba6d3d.scn"
+path="res://.godot/imported/religionAnimations.glb-3347aaf11822909203a87f78c536888b.scn"
 
 [deps]
 
-source_file="res://Assets/Models/Animations/ReligionAnimations.glb"
-dest_files=["res://.godot/imported/ReligionAnimations.glb-1bc59375243eb24e84cb575491ba6d3d.scn"]
+source_file="res://Assets/Models/Animations/religionAnimations.glb"
+dest_files=["res://.godot/imported/religionAnimations.glb-3347aaf11822909203a87f78c536888b.scn"]
 
 [params]
 

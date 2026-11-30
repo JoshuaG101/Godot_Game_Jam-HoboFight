@@ -1,0 +1,6 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://Minigames/PlatformRace/race/tutorial/tutorial_recorder.gd" id="1_rec"]
+
+[node name="TutorialRecorder" type="Node"]
+script = ExtResource("1_rec")

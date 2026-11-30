@@ -1,8 +1,10 @@
 extends SceneTree
-## Checks the real Rematch / Change sides path, which reloads the scene and
+## Checks the real Restart / Change sides path, which reloads the scene and
 ## carries the roster across (RM-01 to RM-03), and that reloading again and
 ## again doesn't leak objects or nodes (RM-04). A SceneTree script, because it
-## has to survive the scene being reloaded.
+## has to survive the scene being reloaded. The board game's autoloads are
+## loaded here too, so the race runs as it does inside the board game: the
+## players' majors always come from the board.
 ## Run:  godot --headless --fixed-fps 60 --path board -s res://Minigames/PlatformRace/race/tests/rematch_test.gd
 
 const SCENE := "res://Minigames/PlatformRace/race/platform_race.tscn"
@@ -19,18 +21,20 @@ func _run() -> void:
 	change_scene_to_file(SCENE)
 	await _frames(5)
 	var race: PRRaceManager = current_scene
-	_check("RM-01", race != null and race.state == PRRaceManager.State.SIDES, "a fresh start shows the side select")
-	race.roster.majors.assign([5, 4, 3, 2])
+	var board := PRBoardLink.board_majors(self)
+	_check("RM-01", race != null and race.state == PRRaceManager.State.INTRO and race.roster.majors == board,
+		"a fresh start from the board opens the intro with the board majors %s" % str(board))
+	race.roster.devices.assign([0, -1, -1, -1]) # pretend pad 0 took the Blue Runner seat
 	race.restart(true)
 	await _frames(6)
 	race = current_scene
-	_check("RM-02", race != null and race.state == PRRaceManager.State.VERSUS and race.roster.majors == [5, 4, 3, 2] and race.runners[0].power.major == 5 and race.buddies[1].major == 2,
-		"Rematch reloads straight to the VS screen with the same majors %s" % str(race.roster.majors if race else []))
+	_check("RM-02", race != null and race.state == PRRaceManager.State.VERSUS and race.roster.devices == [0, -1, -1, -1] and race.roster.majors == board and race.runners[0].power.major == board[0],
+		"Restart reloads straight to the VS screen, keeping the seats and the board majors")
 	race.restart(false)
 	await _frames(6)
 	race = current_scene
-	_check("RM-03", race != null and race.state == PRRaceManager.State.SIDES and race.roster.majors == [5, 4, 3, 2],
-		"Change sides & majors goes back to the side select and remembers the majors")
+	_check("RM-03", race != null and race.state == PRRaceManager.State.INTRO and race.roster.majors == board,
+		"Change sides (no pads plugged in) reloads to the intro, majors still from the board")
 
 	# Let everything settle, then reload many times: object and node counts must
 	# come back to where they were.
@@ -50,6 +54,8 @@ func _run() -> void:
 	print("RESULT: %s (%d failure%s)" % ["PASS" if failures == 0 else "FAIL", failures, "" if failures == 1 else "s"])
 	current_scene.queue_free()
 	await _frames(3)
+	PRBoardLink.stop_board_music(self)
+	await _frames(2)
 	OS.delay_msec(150)
 	await _frames(2)
 	quit(0 if failures == 0 else 1)

@@ -33,11 +33,14 @@ func _ready() -> void:
 	await _test_barrel()
 	await _test_traps()
 	await _test_boost()
+	await _test_bridge_timing()
 	print("RESULT: %s (%d failure%s)" % ["PASS" if failures == 0 else "FAIL", failures, "" if failures == 1 else "s"])
 	# Free the race, then give the audio thread real time to drop its sounds
 	# (headless tests run far faster than real time).
 	race.queue_free()
 	await _frames(3)
+	PRBoardLink.stop_board_music(get_tree())
+	await _frames(2)
 	OS.delay_msec(150)
 	await _frames(2)
 	get_tree().quit(0 if failures == 0 else 1)
@@ -317,3 +320,51 @@ func _test_boost() -> void:
 	_cp(gold, 4)
 	await _frames(5)
 	_check("BD-07c", not race.boost[1] and not race.spree[0] and is_equal_approx(l1g.current_speed(), PRConfig.LIFT_SPEED) and not gold.power.boosted, "boost and spree end when the gap closes")
+
+
+# --- BD-08: the drawbridge is usable for its whole time --------------------------------------
+
+func _test_bridge_timing() -> void:
+	race.boost[0] = false
+	course.set_boost(false)
+	_cp(gold, 1)
+	var d1 := _dev(course, "D1") as PRDrawbridge
+	for i in 900:
+		if d1.phase == PRDrawbridge.Phase.IN:
+			break
+		await get_tree().physics_frame
+	# A Runner in the bridge's way: it comes out but waits, and its clock waits too.
+	var blocking := course.global_position + Vector3(1.75, 51.2, 0)
+	blue.place_at(blocking, 5)
+	d1.press(0)
+	for i in 120:
+		blue.global_position = blocking
+		blue.velocity = Vector3.ZERO
+		await get_tree().physics_frame
+	var waited := d1.phase == PRDrawbridge.Phase.OUT and not d1.is_solid and is_equal_approx(d1.time_left, PRConfig.BRIDGE_HOLD)
+	# Out of the way: count how long it stays solid.
+	_cp(blue, 5)
+	var solid_frames := 0
+	for i in 600:
+		await get_tree().physics_frame
+		if d1.is_solid:
+			solid_frames += 1
+		elif solid_frames > 0:
+			break
+	var solid := solid_frames / 60.0
+	_check("BD-08a", waited and solid >= PRConfig.BRIDGE_HOLD - 0.05 and solid <= PRConfig.BRIDGE_HOLD + 0.1,
+		"the clock starts once the bridge is solid, then it stays solid %.2f s (spec %.0f s)" % [solid, PRConfig.BRIDGE_HOLD])
+	# Standing on it when time runs out: it waits for the Runner to step off.
+	for i in 900:
+		if d1.phase == PRDrawbridge.Phase.IN:
+			break
+		await get_tree().physics_frame
+	d1.press(0)
+	for i in 60:
+		await get_tree().physics_frame
+	_at(blue, Vector3(1.75, 52.05, 0), 5)
+	await _frames(int((PRConfig.BRIDGE_HOLD + 1.0) * 60))
+	var held := d1.phase == PRDrawbridge.Phase.OUT and d1.is_solid and blue.is_on_floor() and blue.global_position.y > 51.9
+	_cp(blue, 5)
+	await _frames(40)
+	_check("BD-08b", held and d1.phase != PRDrawbridge.Phase.OUT, "it never pulls away under its own Runner, and retracts once they step off")
