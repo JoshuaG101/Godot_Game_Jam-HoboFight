@@ -1,10 +1,9 @@
 @tool
 class_name PRTorch
 extends Node3D
-## A wall torch: the fantasy pack's metal torch, a small flame and a warm,
-## flickering light. Decoration only. Place it against the back wall.
-
-const MODEL := preload("res://Minigames/PlatformRace/assets/fantasy_assets/Exports/glTF/Torch_Metal.gltf")
+## A wall torch: an iron bracket (built from primitives, see PRProp), a small
+## flame and a warm, flickering light. Decoration only. Place it against the
+## back wall.
 
 @export var light_range := 6.0
 @export var energy := 1.4
@@ -15,7 +14,8 @@ var _seed := 0.0
 
 
 func _ready() -> void:
-	var model := MODEL.instantiate() as Node3D
+	PRBlock.free_stale_internal_children(self)
+	var model := PRProp.torch_bracket()
 	model.scale = Vector3.ONE * 1.8
 	add_child(model, false, Node.INTERNAL_MODE_FRONT)
 	var flame := CPUParticles3D.new()

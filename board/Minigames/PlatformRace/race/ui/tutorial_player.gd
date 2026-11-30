@@ -2,7 +2,6 @@ class_name PRTutorialPlayer
 extends Control
 ## Plays the how-to-play video (race/tutorial/tutorial.ogv) full screen over the
 ## intro. Esc, Back / B or Tab skips it; it closes by itself at the end.
-## The video is made by race/tutorial/tutorial_recorder.tscn.
 
 signal closed
 

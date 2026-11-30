@@ -13,9 +13,6 @@ extends Node3D
 
 signal state_changed(state: int)
 signal race_finished(result: Dictionary)
-## Emitted instead of reloading when allow_scene_change is off (tests).
-signal restart_requested(roster: Dictionary, skip_select: bool)
-signal quit_requested
 
 enum State { SIDES, MAJORS, INTRO, VERSUS, COUNTDOWN, RACING, PAUSED, RESULTS }
 
@@ -39,13 +36,9 @@ const DEFAULT_MAJORS: Array[int] = [PRMajors.Major.ART, PRMajors.Major.MUSIC, PR
 ## Seconds the results stay up in a board game before it returns by itself.
 const RESULTS_AUTO_CONTINUE := 20.0
 
-## Tests turn this off so the scene never reloads or quits.
-@export var allow_scene_change := true
-## Take the players' majors from the board game when it is running. Tests turn
-## this off to check the standalone flow (major select).
+## Take the players' majors from the board game when it is running. Turn off
+## in the inspector to try the minigame's own side and major select.
 @export var use_board := true
-## Tests: skip the menus and start the countdown at once (keyboard seats).
-@export var auto_ready := false
 
 @onready var input: PRInput = $Input
 @onready var sfx: PRSfx = $Sfx
@@ -148,9 +141,7 @@ func _ready() -> void:
 	overlays.intro.tutorial_requested.connect(_open_tutorial)
 	overlays.tutorial.closed.connect(_on_tutorial_closed)
 
-	if auto_ready:
-		_enter(State.COUNTDOWN)
-	elif carry.get("skip_select", false):
+	if carry.get("skip_select", false):
 		_enter(State.VERSUS)
 	elif not PRInput.connected_pads().is_empty():
 		_enter(State.SIDES)
@@ -232,10 +223,6 @@ func _set_controls(on: bool) -> void:
 
 
 func _process(_delta: float) -> void:
-	if Input.is_action_just_pressed(&"pr2_debug"):
-		hud.toggle_debug()
-	if hud.is_debug_visible():
-		hud.set_debug_text(_debug_text())
 	match state:
 		State.RACING:
 			if Input.is_action_just_pressed(&"pr2_pause"):
@@ -348,9 +335,6 @@ func _on_menu_chosen(id: String) -> void:
 ## Reloads the race. skip_select = true keeps everyone's seat and major
 ## (Rematch / Restart); false goes back to the side select.
 func restart(skip_select: bool) -> void:
-	if not allow_scene_change:
-		restart_requested.emit(roster.to_dict(), skip_select)
-		return
 	get_tree().paused = false
 	get_tree().root.set_meta(META_KEY, {"roster": roster.to_dict(), "skip_select": skip_select})
 	get_tree().reload_current_scene()
@@ -358,9 +342,6 @@ func restart(skip_select: bool) -> void:
 
 ## Back to the board game (or quits when the race runs on its own).
 func quit() -> void:
-	if not allow_scene_change:
-		quit_requested.emit()
-		return
 	PRBoardLink.return_to_board(get_tree())
 
 
@@ -539,16 +520,3 @@ func _on_device_restored(_slot: int) -> void:
 	if state == State.PAUSED:
 		overlays.show_big("1", PRTheme.WHITE, 0.9)
 		_resume_time = 1.0
-
-
-func _debug_text() -> String:
-	var lines: PackedStringArray = ["F1 debug   state %s   t %.1f   fps %d" % [State.keys()[state], race_time, Engine.get_frames_per_second()]]
-	for team in 2:
-		var r := runners[team]
-		lines.append("%s runner  pos (%.1f, %.1f)  vel (%.1f, %.1f)  floor %s  cp %d  stun %.1f" % [
-			PRConfig.team_name(team), r.global_position.x - courses[team].global_position.x, r.global_position.y,
-			r.velocity.x, r.velocity.y, r.is_on_floor(), r.checkpoint_index, r.stun_time])
-		lines.append("   input: %s / %s" % [input.device_name(PRRoster.slot_for(team, 0)), input.device_name(PRRoster.slot_for(team, 1))])
-		var b := buddies[team]
-		lines.append("   buddy: %s  target %s  drop %.1f  trap %.1f  power %.1f%s" % [PRConfig.mode_name(b.mode), b.help_target.display_name if b.help_target else "-", b.drop_cooldown, b.trap_cooldown, b.power_cooldown, " ARMED" if b.power_armed else ""])
-	return "\n".join(lines)

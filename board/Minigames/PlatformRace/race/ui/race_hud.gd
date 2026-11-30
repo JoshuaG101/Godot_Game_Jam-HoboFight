@@ -27,7 +27,6 @@ var _alert_labels: Array[Label] = []
 var _alert_time: Array[float] = [0.0, 0.0]
 var _timer: Label
 var _meter: PRTowerMeter
-var _debug: Label
 
 
 func _ready() -> void:
@@ -50,10 +49,6 @@ func _ready() -> void:
 		split.add_child(half)
 		_halves.append(half)
 		_build_half(half, team)
-	_debug = PRTheme.label("", 12, Color(0.8, 1.0, 0.8), PRTheme.body_font(700), 4)
-	_debug.position = Vector2(8, 90)
-	_debug.visible = false
-	root.add_child(_debug)
 
 
 func bind(p_race: PRRaceManager) -> void:
@@ -201,18 +196,6 @@ func show_alert(team: int, text: String, seconds := 1.0) -> void:
 func hide_alert(team: int) -> void:
 	_alerts[team].visible = false
 	_alert_time[team] = 0.0
-
-
-func toggle_debug() -> void:
-	_debug.visible = not _debug.visible
-
-
-func is_debug_visible() -> bool:
-	return _debug.visible
-
-
-func set_debug_text(text: String) -> void:
-	_debug.text = text
 
 
 # --- Team plate ----------------------------------------------------------------------------

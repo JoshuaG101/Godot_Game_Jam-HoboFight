@@ -72,7 +72,7 @@ func all_ready() -> bool:
 	return not ready_flags.has(false)
 
 
-## Marks a seat ready (its confirm key, or a test).
+## Marks a seat ready (its confirm key or button).
 func set_ready(slot: int) -> void:
 	if ready_flags[slot]:
 		return

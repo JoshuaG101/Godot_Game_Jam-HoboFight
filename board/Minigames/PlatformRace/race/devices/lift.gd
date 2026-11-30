@@ -47,8 +47,6 @@ func _ready() -> void:
 	if not Engine.is_editor_hint():
 		register_mesh(_mesh)
 		register_mesh(_trim)
-		if PRConfig.DEBUG_AUTO_LIFTS:
-			auto_move = true
 
 
 func get_target_point() -> Vector3:

@@ -55,8 +55,6 @@ const BRIDGE_WARN := 1.0
 const SWAP_COLORS: Array[Color] = [Color("#46C2FF"), Color("#F5B940")]
 const SWAP_NAMES: Array[String] = ["blue", "gold"]
 const SWAP_ICONS: Array[String] = ["◆", "●"]
-## Debug: make every Lift move on its own.
-const DEBUG_AUTO_LIFTS := false
 
 # --- Hinder -------------------------------------------------------------------
 const DROP_MARKER_SPEED := 9.0

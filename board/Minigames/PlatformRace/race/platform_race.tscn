@@ -1,15 +1,15 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://c4b3iij2ytoro"]
 
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/core/race_manager.gd" id="1_mgr"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/core/race_input.gd" id="2_input"]
+[ext_resource type="Script" uid="uid://dj86x1o0wym6w" path="res://Minigames/PlatformRace/race/core/race_manager.gd" id="1_mgr"]
+[ext_resource type="Script" uid="uid://burdwn2dkx3jf" path="res://Minigames/PlatformRace/race/core/race_input.gd" id="2_input"]
 [ext_resource type="PackedScene" path="res://Minigames/PlatformRace/race/course/course.tscn" id="3_course"]
 [ext_resource type="PackedScene" path="res://Minigames/PlatformRace/race/runner/runner.tscn" id="4_runner"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/buddy/buddy.gd" id="5_buddy"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/runner/race_camera.gd" id="6_cam"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/ui/race_hud.gd" id="7_hud"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/ui/race_overlays.gd" id="8_overlays"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/core/race_sfx.gd" id="9_sfx"]
-[ext_resource type="Script" path="res://Minigames/PlatformRace/race/ui/split_view.gd" id="10_view"]
+[ext_resource type="Script" uid="uid://cstwnhi7weg1f" path="res://Minigames/PlatformRace/race/buddy/buddy.gd" id="5_buddy"]
+[ext_resource type="Script" uid="uid://b4omiai1nuw68" path="res://Minigames/PlatformRace/race/runner/race_camera.gd" id="6_cam"]
+[ext_resource type="Script" uid="uid://bbfaqtth6bry5" path="res://Minigames/PlatformRace/race/ui/race_hud.gd" id="7_hud"]
+[ext_resource type="Script" uid="uid://cf8hk8r06023v" path="res://Minigames/PlatformRace/race/ui/race_overlays.gd" id="8_overlays"]
+[ext_resource type="Script" uid="uid://1crc2xiicbh6" path="res://Minigames/PlatformRace/race/core/race_sfx.gd" id="9_sfx"]
+[ext_resource type="Script" uid="uid://dxkc61j6fkyfi" path="res://Minigames/PlatformRace/race/ui/split_view.gd" id="10_view"]
 
 [sub_resource type="ProceduralSkyMaterial" id="Sky_mat"]
 sky_top_color = Color(0.2, 0.14, 0.36, 1)
@@ -38,58 +38,56 @@ glow_hdr_threshold = 0.95
 adjustment_enabled = true
 adjustment_saturation = 1.08
 
-[node name="PlatformRace" type="Node3D"]
+[node name="PlatformRace" type="Node3D" unique_id=2002683360]
 script = ExtResource("1_mgr")
 
-[node name="Input" type="Node" parent="."]
+[node name="Input" type="Node" parent="." unique_id=1488292859]
 script = ExtResource("2_input")
 
-[node name="Sfx" type="Node" parent="."]
+[node name="Sfx" type="Node" parent="." unique_id=2139425681]
 script = ExtResource("9_sfx")
 
-[node name="World" type="Node3D" parent="."]
+[node name="World" type="Node3D" parent="." unique_id=173841516]
 
-[node name="WorldEnvironment" type="WorldEnvironment" parent="World"]
+[node name="WorldEnvironment" type="WorldEnvironment" parent="World" unique_id=1927416113]
 environment = SubResource("Env")
 
-[node name="Sun" type="DirectionalLight3D" parent="World"]
-position = Vector3(0, 40, 20)
-rotation_degrees = Vector3(-35, 40, 0)
+[node name="Sun" type="DirectionalLight3D" parent="World" unique_id=1735735980]
+transform = Transform3D(0.76604444, -0.3686878, 0.52654076, 0, 0.81915206, 0.57357645, -0.6427876, -0.43938506, 0.62750685, 0, 40, 20)
 light_color = Color(1, 0.74, 0.5, 1)
 light_energy = 0.95
 shadow_enabled = true
 shadow_opacity = 0.75
 directional_shadow_max_distance = 60.0
 
-[node name="Fill" type="DirectionalLight3D" parent="World"]
-position = Vector3(0, 40, 20)
-rotation_degrees = Vector3(-30, -50, 0)
+[node name="Fill" type="DirectionalLight3D" parent="World" unique_id=215702696]
+transform = Transform3D(0.64278764, 0.38302222, -0.66341394, 0, 0.8660254, 0.5, 0.76604444, -0.32139382, 0.5566704, 0, 40, 20)
 light_color = Color(0.6, 0.55, 1, 1)
 light_energy = 0.25
 
-[node name="CourseBlue" parent="World" instance=ExtResource("3_course")]
+[node name="CourseBlue" parent="World" unique_id=196173618 instance=ExtResource("3_course")]
 
-[node name="CourseGold" parent="World" instance=ExtResource("3_course")]
+[node name="CourseGold" parent="World" unique_id=1659475295 instance=ExtResource("3_course")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 0, 0)
 team = 1
 
-[node name="RunnerBlue" parent="." instance=ExtResource("4_runner")]
+[node name="RunnerBlue" parent="." unique_id=1717645894 instance=ExtResource("4_runner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5, 0, 0)
 
-[node name="RunnerGold" parent="." instance=ExtResource("4_runner")]
+[node name="RunnerGold" parent="." unique_id=663988513 instance=ExtResource("4_runner")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 195, 0, 0)
 team = 1
 
-[node name="BuddyBlue" type="Node" parent="."]
+[node name="BuddyBlue" type="Node" parent="." unique_id=847543734]
 script = ExtResource("5_buddy")
 
-[node name="BuddyGold" type="Node" parent="."]
+[node name="BuddyGold" type="Node" parent="." unique_id=1026440230]
 script = ExtResource("5_buddy")
 
-[node name="Views" type="CanvasLayer" parent="."]
+[node name="Views" type="CanvasLayer" parent="." unique_id=1045670428]
 layer = 0
 
-[node name="Split" type="HBoxContainer" parent="Views"]
+[node name="Split" type="HBoxContainer" parent="Views" unique_id=2117691495]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
@@ -97,51 +95,51 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 0
 
-[node name="ViewBlue" type="TextureRect" parent="Views/Split"]
+[node name="ViewBlue" type="TextureRect" parent="Views/Split" unique_id=52905591]
 layout_mode = 2
 size_flags_horizontal = 3
 expand_mode = 1
 script = ExtResource("10_view")
 
-[node name="SubViewport" type="SubViewport" parent="Views/Split/ViewBlue"]
+[node name="SubViewport" type="SubViewport" parent="Views/Split/ViewBlue" unique_id=187092699]
 handle_input_locally = false
 audio_listener_enable_3d = true
 size = Vector2i(534, 648)
 render_target_update_mode = 4
 
-[node name="CameraBlue" type="Camera3D" parent="Views/Split/ViewBlue/SubViewport"]
+[node name="CameraBlue" type="Camera3D" parent="Views/Split/ViewBlue/SubViewport" unique_id=285889626]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 9, 25.4)
 keep_aspect = 0
 fov = 35.0
 script = ExtResource("6_cam")
 
-[node name="Divider" type="ColorRect" parent="Views/Split"]
+[node name="Divider" type="ColorRect" parent="Views/Split" unique_id=1158202342]
 custom_minimum_size = Vector2(72, 0)
 layout_mode = 2
 color = Color(0.027, 0.039, 0.07, 1)
 
-[node name="ViewGold" type="TextureRect" parent="Views/Split"]
+[node name="ViewGold" type="TextureRect" parent="Views/Split" unique_id=705988106]
 layout_mode = 2
 size_flags_horizontal = 3
 expand_mode = 1
 script = ExtResource("10_view")
 
-[node name="SubViewport" type="SubViewport" parent="Views/Split/ViewGold"]
+[node name="SubViewport" type="SubViewport" parent="Views/Split/ViewGold" unique_id=1688853265]
 handle_input_locally = false
 size = Vector2i(534, 648)
 render_target_update_mode = 4
 
-[node name="CameraGold" type="Camera3D" parent="Views/Split/ViewGold/SubViewport"]
+[node name="CameraGold" type="Camera3D" parent="Views/Split/ViewGold/SubViewport" unique_id=2116815886]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 200, 9, 25.4)
 keep_aspect = 0
 fov = 35.0
 script = ExtResource("6_cam")
 
-[node name="HUD" type="CanvasLayer" parent="."]
+[node name="HUD" type="CanvasLayer" parent="." unique_id=193084569]
 layer = 5
 script = ExtResource("7_hud")
 
-[node name="Overlays" type="CanvasLayer" parent="."]
+[node name="Overlays" type="CanvasLayer" parent="." unique_id=1262774140]
 process_mode = 3
 layer = 10
 script = ExtResource("8_overlays")

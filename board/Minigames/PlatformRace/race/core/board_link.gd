@@ -5,7 +5,7 @@ extends RefCounted
 ## and the way back to the board.
 ##
 ## The board's autoloads (GameState, SoundManager) are looked up at runtime, so
-## the minigame still compiles and runs on its own (tests, or another project).
+## the minigame still compiles and runs on its own (in another project, say).
 ##
 ## Seats follow the board's player order: P1 Blue Runner, P2 Blue Buddy,
 ## P3 Gold Runner, P4 Gold Buddy.
@@ -82,13 +82,6 @@ static func pause_board_music(tree: SceneTree, paused: bool) -> void:
 	var player: AudioStreamPlayer = sm.get("bgm_player") if sm else null
 	if player:
 		player.stream_paused = paused
-
-
-## Stops the board music (tests do this before quitting the engine).
-static func stop_board_music(tree: SceneTree) -> void:
-	var sm := _autoload(tree, "SoundManager")
-	if sm and sm.has_method("stop_music"):
-		sm.call("stop_music")
 
 
 ## Leaves the race for the board (or quits when there is no board).

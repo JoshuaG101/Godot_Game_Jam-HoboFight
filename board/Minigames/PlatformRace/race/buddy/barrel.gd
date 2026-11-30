@@ -15,7 +15,6 @@ extends Node3D
 ## Runner powers can answer it: a Paint Shield blocks it, a timed Leap of Faith
 ## lets it pass through, and a Hack freezes it in the air.
 
-const MODEL := preload("res://Minigames/PlatformRace/assets/fantasy_assets/Exports/glTF/Barrel.gltf")
 const HIT_HALF_WIDTH := 0.95
 
 var dropper: PRDropper
@@ -229,7 +228,7 @@ func _finish() -> void:
 
 
 func _build() -> void:
-	var model := MODEL.instantiate() as Node3D
+	var model := PRProp.build(PRProp.Kind.BARREL)
 	model.scale = Vector3.ONE * 1.25
 	model.position = Vector3(0, -0.55, 0)
 	_pivot = Node3D.new()
