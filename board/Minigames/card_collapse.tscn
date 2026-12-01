@@ -2,7 +2,10 @@
 
 [ext_resource type="Script" uid="uid://nj6octiv4d17" path="res://Minigames/CardCollapse/player.gd" id="1_cd232"]
 [ext_resource type="PackedScene" uid="uid://3e84umawqfy" path="res://Minigames/card_pickup.tscn" id="2_rga0w"]
+[ext_resource type="Script" uid="uid://bx7wmvulle74b" path="res://Minigames/game_timer.gd" id="3_1jdql"]
 [ext_resource type="Script" uid="uid://bh74cxrpdwx81" path="res://Minigames/arena_blocks.gd" id="3_3d1hy"]
+[ext_resource type="Script" uid="uid://et743u7a5e5o" path="res://Minigames/CardCollapse/uno_phase.gd" id="5_uno"]
+[ext_resource type="Script" uid="uid://br55pfm5rknw5" path="res://Minigames/CardCollapse/collection_obstacles.gd" id="6_obstacles"]
 
 [sub_resource type="BoxMesh" id="BoxMesh_ff84f"]
 size = Vector3(12, 0.5, 12)
@@ -21,6 +24,7 @@ size = Vector3(2, 0.3, 2)
 size = Vector3(2, 0.3, 2)
 
 [node name="CardCollapse" type="Node3D" unique_id=1767412322]
+script = ExtResource("5_uno")
 
 [node name="ArenaFloor" type="MeshInstance3D" parent="." unique_id=1177059637]
 visible = false
@@ -86,11 +90,28 @@ metadata/_edit_use_anchors_ = true
 
 [node name="GameOverLabel" type="Label" parent="Game UI" unique_id=922713919]
 visible = false
-offset_left = 450.0
-offset_top = 250.0
-offset_right = 542.0
-offset_bottom = 273.0
+offset_left = 525.0
+offset_top = 325.0
+offset_right = 645.0
+offset_bottom = 365.0
 text = "GAME OVER"
+
+[node name="RestartButton" type="Button" parent="Game UI" unique_id=403509566]
+visible = false
+offset_left = 515.0
+offset_top = 365.0
+offset_right = 635.0
+offset_bottom = 405.0
+text = "Restart
+"
+
+[node name="TimerLabel" type="Label" parent="Game UI" unique_id=698899108]
+offset_left = 900.0
+offset_top = 20.0
+offset_right = 1050.0
+offset_bottom = 60.0
+text = "Time: 30"
+script = ExtResource("3_1jdql")
 
 [node name="ArenaBlocks" type="Node3D" parent="." unique_id=703259206]
 script = ExtResource("3_3d1hy")
@@ -318,3 +339,6 @@ mesh = SubResource("BoxMesh_guqdj")
 
 [node name="CollisionShape3D" type="CollisionShape3D" parent="ArenaBlocks/FloorBlock25" unique_id=1898848888]
 shape = SubResource("BoxShape3D_ff84f")
+
+[node name="CollectionObstacles" type="Node3D" parent="." unique_id=1390184014]
+script = ExtResource("6_obstacles")
