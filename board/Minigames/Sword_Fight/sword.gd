@@ -27,7 +27,7 @@ func _ready() -> void:
 
 func _physics_process(delta: float) -> void:
 	# A swing must not continue or play its whiff sound after its wielder is defeated.
-	if not is_instance_valid(wielder) or bool(wielder.get("is_defeated")):
+	if not is_instance_valid(wielder) or wielder.get("is_defeated") == true:
 		cancel_swing()
 		return
 
@@ -54,7 +54,7 @@ func _physics_process(delta: float) -> void:
 # Called by the player when the attack button is pressed.
 # HOST DECIDES (online: clients request an attack, the host runs it)
 func try_attack() -> void:
-	if not is_instance_valid(wielder) or bool(wielder.get("is_defeated")):
+	if not is_instance_valid(wielder) or wielder.get("is_defeated") == true:
 		return
 	if cooldown_left > 0.0:
 		return
@@ -101,7 +101,7 @@ func set_sudden_death(active: bool) -> void:
 # HOST DECIDES (online: only the host should apply hits)
 func _on_body_entered(body: Node3D) -> void:
 	# Defeated players cannot land hits, even if a signal arrives during cancellation.
-	if not is_instance_valid(wielder) or bool(wielder.get("is_defeated")):
+	if not is_instance_valid(wielder) or wielder.get("is_defeated") == true:
 		return
 	# Ignore ourselves, the floor, and anything that can't be hit
 	if body == wielder or not body.has_method("receive_hit"):
@@ -119,7 +119,10 @@ func _on_body_entered(body: Node3D) -> void:
 		atk_mult = wielder.get_meta("knockback_mult")
 	var strength: float = knockback_strength * power_multiplier * atk_mult
 	swing_had_contact = true
-	var was_deflected: bool = bool(body.call("receive_hit", direction, strength, wielder))
+	var hit_result: Variant = body.call("receive_hit", direction, strength, wielder)
+	# Player.receive_hit() returns true when deflected. Pushable props return null (void),
+	# which should be treated as a normal successful hit rather than cast to bool.
+	var was_deflected: bool = hit_result == true
 	if not was_deflected:
 		_play_sfx(&"sword_hit", -1.0)
 

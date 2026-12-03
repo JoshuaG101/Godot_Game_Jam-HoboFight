@@ -1,0 +1,52 @@
+[gd_scene format=3 uid="uid://c0cw4u0f0xp3b"]
+
+[ext_resource type="PackedScene" uid="uid://dso8j2w3gcd55" path="res://Minigames/Sword_Fight/Assets/Office/OfficeArena2.0_optimized.glb" id="1_0ppq4"]
+[ext_resource type="Script" uid="uid://dpxalaldfq65o" path="res://Minigames/Sword_Fight/arenas/arena.gd" id="1_kjg6e"]
+[ext_resource type="Script" uid="uid://dqcw3i5nlltxi" path="res://Minigames/Sword_Fight/pushable_prop.gd" id="2_i1ohw"]
+[ext_resource type="Script" uid="uid://0us5kfcuej1a" path="res://Minigames/Sword_Fight/office_prop_spawner.gd" id="3_lr217"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_d8m2m"]
+size = Vector3(40, 0.418, 30)
+
+[node name="ArenaOffice" type="Node3D" unique_id=966544055]
+script = ExtResource("1_kjg6e")
+
+[node name="OfficeGeometry" type="Node3D" parent="." unique_id=1233067316]
+transform = Transform3D(0.417, 0, 0, 0, 0.417, 0, 0, 0, 0.417, 0, -0.418, 0)
+
+[node name="OfficeArena2_0_optimized" parent="OfficeGeometry" unique_id=190514363 instance=ExtResource("1_0ppq4")]
+
+[node name="chair_003" parent="OfficeGeometry/OfficeArena2_0_optimized" index="4" unique_id=449583762]
+visible = false
+
+[node name="SpawnPoints" type="Node3D" parent="." unique_id=1040879701]
+
+[node name="Spawn1" type="Node3D" parent="SpawnPoints" unique_id=502011219]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, -7)
+
+[node name="Spawn2" type="Node3D" parent="SpawnPoints" unique_id=1697765387]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, 7)
+
+[node name="Spawn3" type="Node3D" parent="SpawnPoints" unique_id=429790346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 1, 7)
+
+[node name="Spawn4" type="Node3D" parent="SpawnPoints" unique_id=835143314]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 1, -7)
+
+[node name="Lighting" type="Node3D" parent="." unique_id=1733031344]
+
+[node name="FloorCollision" type="StaticBody3D" parent="." unique_id=1747701998]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.209, 0)
+
+[node name="CollisionShape3D" type="CollisionShape3D" parent="FloorCollision" unique_id=1909264398]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+shape = SubResource("BoxShape3D_d8m2m")
+
+[node name="InteractiveProps" type="Node3D" parent="." unique_id=955779981]
+script = ExtResource("3_lr217")
+
+[node name="TestTable" type="RigidBody3D" parent="InteractiveProps" unique_id=768695407]
+script = ExtResource("2_i1ohw")
+source_mesh_path = NodePath("../../OfficeGeometry/OfficeArena2_0_optimized/TableTop")
+
+[editable path="OfficeGeometry/OfficeArena2_0_optimized"]

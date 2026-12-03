@@ -341,11 +341,13 @@ func simulate(delta: float) -> void:
 
 	# Keep the incoming push before it decays; this lets us distinguish a hit-driven
 	# collision from a player simply walking into an obstacle.
-	var impact_knockback := knockback
+	var impact_knockback := Vector3(knockback.x, 0.0, knockback.z)
 
-	# Set horizontal velocity only, so gravity (y) isn't overwritten
+	# Save the incoming horizontal velocity before move_and_slide() clips it at contact.
+	# It lets us transfer a proportion of a hit-driven collision into pushable furniture.
 	velocity.x = move.x + knockback.x
 	velocity.z = move.z + knockback.z
+	var impact_velocity := Vector3(velocity.x, 0.0, velocity.z)
 
 	# Fall when not on the ground
 	if not is_on_floor():
@@ -379,6 +381,21 @@ func simulate(delta: float) -> void:
 		)
 		if was_pushed_into_obstacle:
 			_play_obstacle_smash()
+
+			# CharacterBody3D does not automatically transfer its hit-driven motion
+			# to a RigidBody3D. Explicitly pass the impact to movable office furniture.
+			if collider.is_in_group("pushable_props") and collider.has_method("receive_player_bump"):
+				var push_direction := -normal.normalized()
+				var incoming_speed := maxf(0.0, impact_velocity.dot(push_direction))
+				var incoming_knockback_speed := maxf(0.0, impact_knockback.dot(push_direction))
+				collider.call(
+					"receive_player_bump",
+					push_direction,
+					incoming_speed,
+					incoming_knockback_speed,
+					self
+				)
+
 			if knockback.length() > 1.0 and knockback.dot(normal) < 0.0:
 				knockback = knockback.bounce(normal.normalized()) * obstacle_bounce
 		break
