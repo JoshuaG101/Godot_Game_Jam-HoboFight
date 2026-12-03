@@ -116,10 +116,7 @@ func _spawn_missing_props() -> void:
 			&"window":
 				created_windows += 1
 
-	push_warning(
-		"OfficePropSpawner: created %d tables, %d chairs, and %d windows; skipped %d already-managed source(s)."
-		% [created_tables, created_chairs, created_windows, skipped_existing]
-	)
+
 
 
 func _collect_mesh_instances(node: Node, results: Array[MeshInstance3D]) -> void:

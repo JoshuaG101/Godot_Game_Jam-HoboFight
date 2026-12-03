@@ -25,9 +25,3 @@ func _on_match_ended(winner_id: int) -> void:
 	# Automatically transition back to board after match ends
 	await get_tree().create_timer(3.0).timeout
 	get_tree().change_scene_to_file("res://Board/Board.tscn")
-
-
-# Testing convenience only. The larger game will decide what happens after a match.
-func _unhandled_input(event: InputEvent) -> void:
-	if label.visible and event is InputEventKey and event.pressed and event.keycode == KEY_R:
-		get_tree().reload_current_scene()
