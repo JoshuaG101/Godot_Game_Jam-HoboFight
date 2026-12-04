@@ -1,16 +1,59 @@
 [gd_scene format=3 uid="uid://b8qojlvi6pple"]
 
+[ext_resource type="Script" uid="uid://bbxhgsqk7oxvk" path="res://UI/main_menu.gd" id="1_menu"]
+[ext_resource type="Texture2D" path="res://UI/main_menu_bg.png" id="2_bg"]
+
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 25.0
 content_margin_top = 25.0
 content_margin_right = 25.0
 content_margin_bottom = 25.0
-bg_color = Color(0.12, 0.15, 0.22, 0.95)
+bg_color = Color(0.06, 0.09, 0.17, 0.97)
 border_width_left = 3
 border_width_top = 3
 border_width_right = 3
 border_width_bottom = 3
-border_color = Color(0.3, 0.6, 0.95, 0.8)
+border_color = Color(0.3, 0.6, 0.95, 0.9)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button"]
+bg_color = Color(0.06, 0.12, 0.25, 0.96)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.2, 0.5, 0.95, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+content_margin_left = 15.0
+content_margin_right = 15.0
+content_margin_top = 10.0
+content_margin_bottom = 10.0
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_hover"]
+bg_color = Color(0.12, 0.24, 0.45, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.82, 0.2, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="StyleBoxFlat_button_pressed"]
+bg_color = Color(0.18, 0.32, 0.55, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(1, 0.88, 0.2, 1)
 corner_radius_top_left = 14
 corner_radius_top_right = 14
 corner_radius_bottom_right = 14
@@ -23,15 +66,19 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
+script = ExtResource("1_menu")
 
-[node name="Background" type="ColorRect" parent="." unique_id=1511100196]
+[node name="Background" type="TextureRect" parent="."]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.07, 0.09, 0.14, 1)
+mouse_filter = 2
+texture = ExtResource("2_bg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="TitleBox" type="VBoxContainer" parent="." unique_id=261591853]
 layout_mode = 1
@@ -39,9 +86,9 @@ anchors_preset = 5
 anchor_left = 0.5
 anchor_right = 0.5
 offset_left = -450.0
-offset_top = 70.0
+offset_top = 55.0
 offset_right = 450.0
-offset_bottom = 210.0
+offset_bottom = 155.0
 grow_horizontal = 2
 theme_override_constants/separation = 12
 alignment = 1
@@ -49,8 +96,8 @@ alignment = 1
 [node name="Title" type="Label" parent="TitleBox" unique_id=1436792452]
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.88, 0.2, 1)
-theme_override_colors/font_outline_color = Color(0, 0, 0, 0.9)
-theme_override_constants/outline_size = 12
+theme_override_colors/font_outline_color = Color(0, 0, 0, 0.95)
+theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 46
 text = "🎓 HOBO FIGHT: CAMPUS CLASH 🎓"
 horizontal_alignment = 1
@@ -62,38 +109,57 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -180.0
-offset_top = -20.0
-offset_right = 180.0
-offset_bottom = 260.0
+offset_left = -200.0
+offset_top = -5.0
+offset_right = 200.0
+offset_bottom = 315.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_constants/separation = 16
 alignment = 1
 
 [node name="PlayButton" type="Button" parent="VBoxContainer" unique_id=1493313907]
-custom_minimum_size = Vector2(360, 56)
+custom_minimum_size = Vector2(400, 60)
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.2, 1)
 theme_override_font_sizes/font_size = 22
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 text = "🎓 PLAY / SELECT MAJORS"
 
 [node name="HowToPlayButton" type="Button" parent="VBoxContainer" unique_id=41333450]
-custom_minimum_size = Vector2(360, 50)
+custom_minimum_size = Vector2(400, 56)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.2, 1)
 theme_override_font_sizes/font_size = 20
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 text = "📜 HOW TO PLAY"
 
 [node name="RoundsButton" type="Button" parent="VBoxContainer" unique_id=1052715421]
-custom_minimum_size = Vector2(360, 50)
+custom_minimum_size = Vector2(400, 56)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.2, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 text = "⏱️ MATCH LENGTH: 5 ROUNDS"
 
 [node name="QuitButton" type="Button" parent="VBoxContainer" unique_id=1859285074]
-custom_minimum_size = Vector2(360, 50)
+custom_minimum_size = Vector2(400, 56)
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_hover_color = Color(1, 0.88, 0.2, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 text = "🚪 QUIT"
 
 [node name="RulesModal" type="ColorRect" parent="." unique_id=222488162]
@@ -134,6 +200,7 @@ horizontal_alignment = 1
 
 [node name="Desc" type="Label" parent="RulesModal/Panel/VBox" unique_id=1701192124]
 layout_mode = 2
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 17
 text = "• Pick your academic Major with unique team colors and campus lore!
 • Roll the 3D physics die with SPACEBAR or the ROLL button.
@@ -148,5 +215,9 @@ autowrap_mode = 2
 custom_minimum_size = Vector2(180, 46)
 layout_mode = 2
 size_flags_horizontal = 4
+theme_override_colors/font_color = Color(1, 1, 1, 1)
 theme_override_font_sizes/font_size = 18
+theme_override_styles/normal = SubResource("StyleBoxFlat_button")
+theme_override_styles/hover = SubResource("StyleBoxFlat_button_hover")
+theme_override_styles/pressed = SubResource("StyleBoxFlat_button_pressed")
 text = "GOT IT! 👍"
