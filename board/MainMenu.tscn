@@ -1,4 +1,7 @@
+
 [gd_scene format=3 uid="uid://b8qojlvi6pple"]
+
+[ext_resource type="Texture2D" path="res://UI/main_menu_bg.png" id="1_bg"]
 
 [sub_resource type="StyleBoxFlat" id="StyleBoxFlat_card"]
 content_margin_left = 25.0
@@ -24,14 +27,16 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 
-[node name="Background" type="ColorRect" parent="." unique_id=1511100196]
+[node name="Background" type="TextureRect" parent="." unique_id=1511100196]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-color = Color(0.07, 0.09, 0.14, 1)
+texture = ExtResource("1_bg")
+expand_mode = 1
+stretch_mode = 6
 
 [node name="TitleBox" type="VBoxContainer" parent="." unique_id=261591853]
 layout_mode = 1
@@ -147,6 +152,10 @@ autowrap_mode = 2
 [node name="CloseButton" type="Button" parent="RulesModal/Panel/VBox" unique_id=513056930]
 custom_minimum_size = Vector2(180, 46)
 layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 18
+text = "GOT IT! 👍"
+
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 18
 text = "GOT IT! 👍"
