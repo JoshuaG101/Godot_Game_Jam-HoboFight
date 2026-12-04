@@ -108,7 +108,8 @@ var minigame_scenes: Array[String] = [
 	"res://Minigames/Jenga/Scenes/JengaGame.tscn",
 	"res://Minigames/Sword_Fight/main.tscn",
 	"res://Minigames/PlatformRace/race/platform_race.tscn",
-	"res://Minigames/SnowballSummit/Scenes/SnowballSummit.tscn"
+	"res://Minigames/SnowballSummit/Scenes/SnowballSummit.tscn",
+    "res://Minigames/card_collapse.tscn"
 ]
 
 func _ready() -> void:
