@@ -1,4 +1,5 @@
 
+
 [gd_scene format=3 uid="uid://b8qojlvi6pple"]
 
 [ext_resource type="Texture2D" path="res://UI/main_menu_bg.png" id="1_bg"]
@@ -152,10 +153,6 @@ autowrap_mode = 2
 [node name="CloseButton" type="Button" parent="RulesModal/Panel/VBox" unique_id=513056930]
 custom_minimum_size = Vector2(180, 46)
 layout_mode = 2
-size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 18
-text = "GOT IT! 👍"
-
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 18
 text = "GOT IT! 👍"
